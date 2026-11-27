@@ -8,6 +8,10 @@
   Herramienta de estudio bíblico para lectores electrónicos Kindle, basada en <a href="https://github.com/koreader/koreader">KOReader</a>.
 </p>
 
+<p align="center">
+  <b>Español</b> · <a href="README.en.md">English</a>
+</p>
+
 ---
 
 **Bible Study Hub (BSH)** es una app independiente para el Kindle: se abre desde la biblioteca o desde KUAL, sin
@@ -18,7 +22,7 @@ comentarios, diccionarios, notas, favoritos, búsqueda y exportación de notas a
 
 | Carpeta | Dispositivo | Base de KOReader | Versión |
 |---|---|---|---|
-| [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 y Kindle táctiles (paquete `kindlepw2`) | KOReader **v2025.10** | 1.8 |
+| [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 y Kindle táctiles (paquete `kindlepw2`) | KOReader **v2025.10** | 1.14 |
 | [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (teclado y D-Pad, sin pantalla táctil) | KOReader legacy **v2026.07.1** | 1.8 |
 
 Las dos comparten el mismo núcleo (`bsh_*.lua`); cada una tiene su capa propia (`bsh_pw3_*` táctil, `bsh_k3_*`
@@ -35,6 +39,10 @@ teclado).
 - **Exportar notas a AZW3**, que la biblioteca del Kindle abre como un libro.
 - **Importar bosquejos de Word (.docx)** como notas (Kindle 3).
 - **Favoritos** y marcas de versículos.
+- **Devocional de hoy** (Paperwhite 3): devocionales diarios desde feeds RSS o Atom, como «Leyendo la Biblia» de
+  Coalición por el Evangelio o Nuestro Pan Diario, con las citas enlazadas a la Biblia, fuentes editables y los días
+  guardados para leer sin conexión. El texto de cada devocional se descarga del sitio de su autor; no se incluye
+  en este repositorio.
 - **Servidor Wi-Fi propio** (funciona sin Internet, también con el hotspot del celular) para recibir
   actualizaciones de la app y módulos desde el navegador del PC o del celular.
 - **Ajustes avanzados**: red, módulos, contraste, modo nocturno, luz y tiempo de reposo.
@@ -53,10 +61,19 @@ BSH **no es un plugin**: es la carpeta `app/` más unos pocos archivos de KORead
 
 ## Módulos
 
-Este repositorio **no incluye Biblias, comentarios ni diccionarios**: muchos tienen derechos de autor. Cada usuario
-agrega los módulos que tenga permiso de usar. La app usa un formato propio (SQLite con marca: `.ebb` Biblia,
-`.ebc` comentario, `.ebd` diccionario) y trae un conversor desde módulos de theWord. Ver
-[docs/MODULOS.md](docs/MODULOS.md).
+> [!IMPORTANT]
+> Este repositorio **no incluye Biblias, comentarios ni diccionarios**. Muchas traducciones y obras de referencia
+> (por ejemplo la Reina-Valera 1960) tienen derechos de autor. **Usa tus propios módulos**: solo los que hayas
+> adquirido o tengas permiso de usar. Bible Study Hub no se hace responsable del contenido que cada usuario
+> instale.
+
+La app usa un formato propio (SQLite con marca: `.ebb` Biblia, `.ebc` comentario, `.ebd` diccionario) y trae un
+conversor desde módulos de theWord. Ver [docs/MODULOS.md](docs/MODULOS.md).
+
+**Módulos de muestra (planeado):** queremos ofrecer, para probar la app, módulos de **dominio público**, como la
+Reina-Valera 1909 en español o la King James Version y la World English Bible en inglés, junto con obras clásicas
+libres de derechos (por ejemplo la concordancia de Strong o el diccionario de Easton). Se publicarán aparte, cuando
+se haya verificado la licencia de cada uno.
 
 ## Estructura del repositorio
 
@@ -79,6 +96,18 @@ docs/                          instalación, módulos, arquitectura
 
 Qué cambia exactamente en cada archivo de KOReader: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
+## Apoya el proyecto
+
+Bible Study Hub es gratuito y lo seguirá siendo. Si te sirve, puedes ayudar así:
+
+- ⭐ **Dale una estrella** al repositorio para que más personas lo encuentren.
+- 🐞 **Reporta errores o propón ideas** en [Issues](https://github.com/Lmart89/Bible-Study-Hub/issues).
+- 🌎 **Ayuda a traducir** la app a tu idioma (próximamente).
+- 📣 **Compártelo** con tu iglesia, grupo de estudio o quien tenga un Kindle.
+<!--
+- ☕ **Invítame un café en Ko-fi** para apoyar el desarrollo: [ko-fi.com/USUARIO](https://ko-fi.com/USUARIO)
+-->
+
 ## Licencia
 
 Bible Study Hub incluye y modifica archivos de KOReader, que se distribuye bajo la
@@ -88,4 +117,6 @@ KOReader © sus colaboradores — <https://github.com/koreader/koreader>.
 
 ## Autor
 
-Creado por **Luis E. Martínez S.**
+Creado por **Luis E. Martínez S.** ([@Lmart89](https://github.com/Lmart89)).
+
+Sugerencias y errores: [Issues](https://github.com/Lmart89/Bible-Study-Hub/issues).

@@ -14,8 +14,8 @@ local logger = require("logger")
 local Conf = {
     VERSION = "alfa 11",
     -- Dirección del repositorio en GitHub, que se muestra en «Acerca de» (PW3 y Kindle 3).
-    -- Vacía hasta publicarlo; por ejemplo: GITHUB = "github.com/usuario/bible-study-hub",
-    GITHUB = nil,
+    -- (sin «https://», para que quepa en una línea del Kindle 3; nil la oculta)
+    GITHUB = "github.com/Lmart89/Bible-Study-Hub",
 }
 
 local ARCHIVO = "bsh.conf"

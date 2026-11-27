@@ -68,7 +68,7 @@ local ICONOS = {
     biblia = "\u{F02D}", comentario = "\u{F075}", diccionario = "\u{F1AB}", notas = "\u{F249}",
     favoritos = "\u{F02E}", buscar = "\u{F002}", copiar = "\u{F0C5}", lectura = "\u{F036}",
     letra = "\u{F031}", toque = "\u{F25A}", estrella = "\u{F005}", estrella_vacia = "\u{F006}",
-    engranaje = "\u{F013}", salir = "\u{F011}",
+    engranaje = "\u{F013}", salir = "\u{F011}", devocional = "\u{F073}",
 }
 local WIFI = "\u{F1EB}" -- en la barra, entre la hora y la batería
 
@@ -526,6 +526,7 @@ function Pantalla:capaPanel(base, screen_w, screen_h)
         -- lo que hacía la estrella de la barra: guardar el versículo resaltado (o cambiar su lista)
         fila(en_favoritos and "estrella" or "estrella_vacia", en_favoritos and "En favoritos…" or "Guardar en favoritos…",
             nil, function() self:estrella() end),
+        fila("devocional", "Devocional de hoy", nil, function() self:abrirDevocional() end),
         fila("buscar", "Búsqueda", nil, function() self:pedirBusqueda() end),
         fila("copiar", "Copiar", nil, function() self:copiar() end),
         linea(),
@@ -836,6 +837,17 @@ function Pantalla:abrirNotas()
                 self:refresh(true)
             end
         end,
+        al_cambiar_ajustes = function(seccion) self:aplicarAjustes(seccion) end,
+    })
+end
+
+--- «Devocional de hoy»: fuentes de devocionales (bsh_devocionales); las citas abren la Biblia.
+function Pantalla:abrirDevocional()
+    local Devocionales = require("bsh_devocionales")
+    UIManager:show(Devocionales.Pantalla:new{
+        biblia = self.db,
+        plugin_path = self.plugin_path,
+        al_abrir = function(libro, cap, verso) self:irA(libro, cap, verso) end,
         al_cambiar_ajustes = function(seccion) self:aplicarAjustes(seccion) end,
     })
 end

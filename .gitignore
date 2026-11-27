@@ -1,0 +1,31 @@
+# Módulos (Biblias, comentarios, diccionarios): no se publican
+modulos/
+**/app/data/**/*.ebb
+**/app/data/**/*.ebc
+**/app/data/**/*.ebd
+**/app/data/**/*.sqlite
+*.ont
+*.ot
+*.nt
+*.twm
+
+# Paquetes y copias de KOReader
+*.zip
+*.rar
+*.tar
+koreader/
+
+# Datos de uso que se generan en el Kindle
+**/settings/
+**/app.anterior/
+crash.log
+arranque.log
+settings.reader.lua*
+history.lua
+
+# Python y sistema
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

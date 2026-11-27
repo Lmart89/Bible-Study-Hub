@@ -28,6 +28,8 @@ local Actualizar = {
     nombre = "Bible Study Hub",
     prefijo = "bsh-k3",
     reiniciar = nil, -- function(): cierra la app con el código 85 para que vuelva a abrirse
+    reactivar = nil, -- (opcional) dónde se vuelve a abrir la pantalla, para el aviso de la página web
+    marca = nil,     -- (opcional) cabecera de la página web; si no, la de Bible Study Hub
 }
 
 --- o: { nombre, prefijo, reiniciar } (ver arriba).
@@ -278,9 +280,11 @@ function Pantalla:init()
     self.detalle = "Versión instalada: " .. Actualizar.version()
     self.instrucciones = "Elige allí el paquete " .. Actualizar.prefijo
         .. "-…tar. Se comprueba, se instala y la app se reinicia sola."
+    if Actualizar.marca then self.marca = Actualizar.marca end
+    self.logo = self.logo or (Actualizar.base() .. "/app/iconos/logo.svg")
     self.destino = Actualizar.base() .. "/settings/" .. Actualizar.prefijo .. "-actualizacion.tar"
     self.pagina = { ayuda = "El archivo " .. Actualizar.prefijo .. "-….tar que genera el armado en la PC",
-        reactivar = "Ajustes avanzados → Recibir actualización por Wi-Fi…" }
+        reactivar = Actualizar.reactivar or "Ajustes avanzados → Recibir actualización por Wi-Fi…" }
     Recibir.init(self)
 end
 

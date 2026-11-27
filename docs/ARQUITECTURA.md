@@ -62,6 +62,10 @@ self.ui = require("apps/reader/readerui").instance or require("apps/filemanager/
 | `bsh_migracion` | Pasa datos y ajustes de nombres anteriores (≤ 1.7) a los actuales |
 | `bsh_actualizar`, `bsh_recibir`, `bsh_servidor_web` | Actualización e importación por Wi-Fi: servidor HTTP propio con código de 4 cifras, paquetes `.tar` con manifiesto SHA-256 |
 | `bsh_dispositivo` | Contraste, iluminación, modo nocturno, tiempo de reposo y Wi-Fi |
+| `bsh_devocionales` | «Devocional de hoy»: fuentes, descarga, días guardados y editor de fuentes (por ahora solo en el PW3) |
+| `bsh_devocional` | Lector de feeds RSS y Atom y limpieza del HTML del devocional, con las citas enlazadas |
+| `bsh_odb` | Texto completo de Nuestro Pan Diario / Our Daily Bread desde su API pública |
+| `bsh_http` | Descargas HTTP/HTTPS con tiempo límite y redirecciones (de http a https) |
 
 ### Capa del Paperwhite 3 (táctil)
 
