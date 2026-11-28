@@ -26,6 +26,7 @@ local Config = Original:extend{
     name = "bsh_k3_ajustes_avanzados",
     titulo_importar = "Elige el módulo (Press) para importarlo",
     foco = 1,
+    sin_cerrar = true, -- la ✕ no se puede tocar: Back vuelve y Menu cierra todo
 }
 
 function Config:init()

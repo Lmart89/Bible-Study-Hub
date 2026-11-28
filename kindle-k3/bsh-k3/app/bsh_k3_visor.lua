@@ -86,23 +86,32 @@ function Visor.estado()
     return e
 end
 
---- La hora, el Wi-Fi (negro si está conectado, gris si no) y la batería, en ese orden.
+--- La música (♪ ▶ o ♪ ‖ en una píldora negra, si hay), la hora, el Wi-Fi (negro si está
+-- conectado, gris si no) y la batería, en ese orden.
 function Visor:grupoEstado()
     local e = Visor.estado()
     local cara = Font:getFace("smallinfofont")
     local separacion = HorizontalSpan:new{ width = 2 * Size.padding.default }
-    local grupo = HorizontalGroup:new{
-        align = "center",
-        TextWidget:new{ text = e.hora, face = cara, bold = true },
-        separacion,
-        TextWidget:new{ text = WIFI, face = cara, bold = true,
-            fgcolor = e.wifi and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_GRAY },
-    }
+    local grupo = HorizontalGroup:new{ align = "center" }
+    local ok, Musica = pcall(require, "bsh_k3_musica")
+    local musica = ok and Musica.insignia() or nil
+    if musica then
+        grupo[#grupo + 1] = FrameContainer:new{
+            background = Blitbuffer.COLOR_BLACK, bordersize = 0, radius = Screen:scaleBySize(10),
+            padding = 0, padding_left = Size.padding.default, padding_right = Size.padding.default,
+            TextWidget:new{ text = musica, face = cara, bold = true, fgcolor = Blitbuffer.COLOR_WHITE },
+        }
+        grupo[#grupo + 1] = separacion
+    end
+    grupo[#grupo + 1] = TextWidget:new{ text = e.hora, face = cara, bold = true }
+    grupo[#grupo + 1] = separacion
+    grupo[#grupo + 1] = TextWidget:new{ text = WIFI, face = cara, bold = true,
+        fgcolor = e.wifi and Blitbuffer.COLOR_BLACK or Blitbuffer.COLOR_GRAY }
     if e.bateria then
         grupo[#grupo + 1] = separacion
         grupo[#grupo + 1] = TextWidget:new{ text = e.bateria, face = cara, bold = true }
     end
-    self.texto_estado = e.hora .. "|" .. tostring(e.wifi) .. "|" .. (e.bateria or "")
+    self.texto_estado = (musica or "") .. "|" .. e.hora .. "|" .. tostring(e.wifi) .. "|" .. (e.bateria or "")
     return grupo
 end
 
@@ -114,19 +123,33 @@ function Visor:barra(screen_w)
     local menu = IconWidget:new{ icon = "appbar.menu", width = tam, height = tam }
     -- ancho fijo, alineado a la derecha: cuando cambian la hora o la batería no se mueve nada más
     local grupo = self:grupoEstado()
+    -- sitio para la píldora de la música aunque ahora no suene: así, cuando aparece, no pisa el título
+    local reserva = 0
+    if self.texto_estado:sub(1, 1) == "|" then -- sin música ahora
+        local w = FrameContainer:new{ bordersize = 0, padding = 0,
+            padding_left = Size.padding.default, padding_right = Size.padding.default,
+            TextWidget:new{ text = "\u{F001} \u{F04B}", face = Font:getFace("smallinfofont"), bold = true } }
+        reserva = w:getSize().w + 2 * Size.padding.default
+    end
     self.estado_widget = RightContainer:new{
-        dimen = Geom:new{ w = grupo:getSize().w + Screen:scaleBySize(24), h = grupo:getSize().h },
+        dimen = Geom:new{ w = grupo:getSize().w + reserva + Screen:scaleBySize(24), h = grupo:getSize().h },
         grupo,
     }
     local libre = screen_w - 4 * relleno - tam - self.estado_widget:getSize().w
+    -- el recuadro ocupa todo el espacio libre (como el botón del PW3), con el título centrado
+    local interior = libre - 2 * Size.padding.default - 2 * Size.border.button
     local titulo = TextWidget:new{ text = self.titulo or "", face = Font:getFace("cfont", 20), bold = true,
-        max_width = libre - 2 * Size.padding.default - 2 * Size.border.button }
+        max_width = interior }
     local recuadro = FrameContainer:new{
         bordersize = Size.border.button, radius = Size.radius.button,
         padding = Size.padding.default, padding_top = Size.padding.small, padding_bottom = Size.padding.small,
-        titulo,
+        CenterContainer:new{ dimen = Geom:new{ w = interior, h = titulo:getSize().h }, titulo },
     }
     local alto = math.max(recuadro:getSize().h, tam) + 2 * Size.padding.default
+    -- dónde queda la esquina de la hora (la barra va arriba del todo): para pintar solo ahí
+    local d = self.estado_widget.dimen
+    self.zona_estado = Geom:new{ x = screen_w - relleno - d.w, y = math.floor((alto - d.h) / 2),
+        w = d.w, h = d.h }
     return VerticalGroup:new{
         align = "left",
         HorizontalGroup:new{
@@ -151,6 +174,16 @@ function Visor:actualizarEstado()
     local grupo = self:grupoEstado()
     if self.texto_estado == antes then return end
     self.estado_widget[1] = grupo
+    local z = self.zona_estado
+    if z and Screen.bb then
+        -- solo esa esquina: en el K3 pintar la pantalla entera cuesta segundos (se pinta en Lua)
+        Screen.bb:paintRect(z.x, z.y, z.w, z.h, Blitbuffer.COLOR_WHITE)
+        self.estado_widget:paintTo(Screen.bb, z.x, z.y)
+        UIManager:setDirty(nil, function()
+            return "ui", Geom:new{ x = z.x, y = z.y, w = z.w, h = z.h }
+        end)
+        return
+    end
     -- la zona va desde el borde derecho: el contenido nuevo puede ser más ancho que el anterior
     local d = self.estado_widget.dimen
     local ancho = d.w + 2 * Size.padding.large

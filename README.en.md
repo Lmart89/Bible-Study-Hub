@@ -27,7 +27,7 @@ reader, commentaries, dictionaries, notes, favorites, search, and export of note
 | Folder | Device | KOReader base | Version |
 |---|---|---|---|
 | [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 and touch Kindles (`kindlepw2` package) | KOReader **v2025.10** | 1.14 |
-| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (keyboard and D-pad, no touchscreen) | KOReader legacy **v2026.07.1** | 1.8 |
+| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (keyboard and D-pad, no touchscreen) | KOReader legacy **v2026.07.1** | 1.22 |
 
 Both share the same core (`bsh_*.lua`); each has its own layer (`bsh_pw3_*` for touch, `bsh_k3_*` for keyboard).
 
@@ -42,10 +42,13 @@ Both share the same core (`bsh_*.lua`); each has its own layer (`bsh_pw3_*` for 
 - **Export notes to AZW3**, which the Kindle library opens as a book.
 - **Import Word outlines (.docx)** as notes (Kindle 3).
 - **Favorites** in custom lists.
-- **Daily devotional** (Paperwhite 3): daily devotionals from RSS or Atom feeds, such as Coalición por el
+- **Daily devotional**: daily devotionals from RSS or Atom feeds, such as Coalición por el
   Evangelio's «Leyendo la Biblia» or Our Daily Bread (Spanish edition), with Bible references linked to the reader,
   editable sources and saved days for offline reading. Each devotional is downloaded from its author's site; none
   is included in this repository.
+- **Music** (Kindle 3): plays the MP3 files of the `music/` folder through the K3's own speakers and headphone
+  jack, and keeps playing while you read, with a song list, repeat, shuffle, sleep timer and keys on any screen
+  (Alt + Space, Alt + F, Alt + M and the volume keys).
 - **Built-in Wi-Fi server** (works offline, including over a phone hotspot) to receive app updates and modules from
   a computer or phone browser.
 - **Advanced settings**: network, modules, contrast, night mode, frontlight and sleep timeout.

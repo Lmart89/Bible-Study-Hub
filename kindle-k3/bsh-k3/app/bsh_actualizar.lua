@@ -14,7 +14,9 @@ cifras, en bsh_recibir); desde el navegador se envía el paquete.
 
 Al llegar se aplica con cuidado: se lee con libarchive, se comprueba la huella de cada archivo y
 que solo toque app/ (nunca app/data), se guarda lo actual en app.anterior y se escribe cada
-archivo nuevo en uno temporal antes de renombrarlo. Luego la app se reinicia (código 85, que
+archivo nuevo en uno temporal antes de renombrarlo. Si la app se configura con `plugins = true`
+(BSH Text Editor), el paquete también puede traer extras en plugins/<nombre>.koplugin/; lo demás
+de plugins/ sigue sin tocarse. Luego la app se reinicia (código 85, que
 el script de arranque usa para volver a abrirla). «Volver a la versión anterior» deshace la última.
 --]]--
 
@@ -28,6 +30,9 @@ local Actualizar = {
     nombre = "Bible Study Hub",
     prefijo = "bsh-k3",
     reiniciar = nil, -- function(): cierra la app con el código 85 para que vuelva a abrirse
+    reactivar = nil, -- (opcional) dónde se vuelve a abrir la pantalla, para el aviso de la página web
+    marca = nil,     -- (opcional) cabecera de la página web; si no, la de Bible Study Hub
+    plugins = false, -- (opcional) true: acepta también plugins/<nombre>.koplugin/… (extras)
 }
 
 --- o: { nombre, prefijo, reiniciar } (ver arriba).
@@ -79,6 +84,7 @@ local function borrarCarpeta(ruta)
     end
     lfs.rmdir(ruta)
 end
+Actualizar.borrarCarpeta = borrarCarpeta -- (BSH Text Editor la usa para retirar un extra reemplazado)
 
 --- Versión instalada (app/version.txt), o «?».
 function Actualizar.version(base)
@@ -86,12 +92,27 @@ function Actualizar.version(base)
     return t and t:match("^%s*(.-)%s*$") or "?"
 end
 
---- ¿Se puede escribir esta ruta? Solo dentro de app/, sin subir ni tocar los módulos.
+--- ¿Se puede escribir esta ruta? Dentro de app/, sin subir ni tocar los módulos; y, si la app
+-- lo permite, dentro de una carpeta plugins/<nombre>.koplugin/.
 function Actualizar.rutaValida(ruta)
-    if type(ruta) ~= "string" or not ruta:match("^app/[%w_%-%./]+$") then return false end
+    if type(ruta) ~= "string" then return false end
     if ruta:find("..", 1, true) or ruta:find("//", 1, true) then return false end
-    if ruta:match("^app/data/") or ruta == "app/data" then return false end
-    return true
+    if ruta:match("^app/[%w_%-%./]+$") then
+        return not (ruta:match("^app/data/") or ruta == "app/data")
+    end
+    if Actualizar.plugins and ruta:match("^plugins/[%w_%-]+%.koplugin/[%w_%-%./]+$") then
+        return true
+    end
+    return false
+end
+
+--- Quita las carpetas que quedaron vacías al borrar ruta (nunca app/ ni plugins/).
+local function quitarVacias(base, ruta)
+    local dir = ruta:match("^(.+)/[^/]+$")
+    while dir and dir:find("/", 1, true) do -- «app» y «plugins» no tienen «/»: ahí para
+        if not lfs.rmdir(base .. "/" .. dir) then break end -- no está vacía
+        dir = dir:match("^(.+)/[^/]+$")
+    end
 end
 
 --- Lee el manifiesto: versión y { ruta = sha256 }. Devuelve nil y el error si no es válido.
@@ -99,6 +120,9 @@ function Actualizar.leerManifiesto(texto)
     if not texto then return nil, "el paquete no tiene manifiesto" end
     local version = texto:match("^version%s+(%S+)")
     if not version then return nil, "el manifiesto no dice la versión" end
+    if texto:match("\nplugin%s+%S") then -- un paquete de plugin (BSH Text Editor): no es de la app
+        return nil, "es un paquete de plugin, no una actualización de la app: instálalo en Extras → Administrar plugins"
+    end
     local app = texto:match("\napp%s+(%S+)") or "bsh-k3"
     if app ~= Actualizar.prefijo then
         return nil, "es un paquete de otra app (" .. app .. "), no de " .. Actualizar.nombre
@@ -106,7 +130,12 @@ function Actualizar.leerManifiesto(texto)
     local archivos, n = {}, 0
     for huella, ruta in texto:gmatch("\n(%x+)%s+([^\r\n]+)") do
         if #huella ~= 64 then return nil, "huella no válida: " .. ruta end
-        if not Actualizar.rutaValida(ruta) then return nil, "ruta no permitida: " .. ruta end
+        if not Actualizar.rutaValida(ruta) then
+            if ruta:match("^plugins/") and not Actualizar.plugins then
+                return nil, "este paquete de la app trae plugins; los plugins van aparte, en Extras → Administrar plugins"
+            end
+            return nil, "ruta no permitida: " .. ruta
+        end
         archivos[ruta] = huella:lower()
         n = n + 1
     end
@@ -240,7 +269,7 @@ function Actualizar.volverAnterior(base)
                 local destino = rel and (rel .. "/" .. n) or n
                 if lfs.attributes(r, "mode") == "directory" then
                     restaurar(r, destino)
-                elseif rel then -- solo lo que está dentro de app/
+                elseif rel then -- solo lo que está dentro de app/ (o plugins/)
                     carpetas(base, destino)
                     escribir(base .. "/" .. destino, leer(r))
                 end
@@ -249,7 +278,10 @@ function Actualizar.volverAnterior(base)
     end
     restaurar(anterior, nil)
     for ruta in (leer(anterior .. "/nuevos.txt") or ""):gmatch("[^\n]+") do
-        if Actualizar.rutaValida(ruta) then os.remove(base .. "/" .. ruta) end
+        if Actualizar.rutaValida(ruta) then
+            os.remove(base .. "/" .. ruta)
+            quitarVacias(base, ruta) -- un extra que llegó con la actualización desaparece entero
+        end
     end
     borrarCarpeta(anterior)
     return version:match("^%s*(.-)%s*$")
@@ -278,9 +310,11 @@ function Pantalla:init()
     self.detalle = "Versión instalada: " .. Actualizar.version()
     self.instrucciones = "Elige allí el paquete " .. Actualizar.prefijo
         .. "-…tar. Se comprueba, se instala y la app se reinicia sola."
+    if Actualizar.marca then self.marca = Actualizar.marca end
+    self.logo = self.logo or (Actualizar.base() .. "/app/iconos/logo.svg")
     self.destino = Actualizar.base() .. "/settings/" .. Actualizar.prefijo .. "-actualizacion.tar"
     self.pagina = { ayuda = "El archivo " .. Actualizar.prefijo .. "-….tar que genera el armado en la PC",
-        reactivar = "Ajustes avanzados → Recibir actualización por Wi-Fi…" }
+        reactivar = Actualizar.reactivar or "Ajustes avanzados → Recibir actualización por Wi-Fi…" }
     Recibir.init(self)
 end
 

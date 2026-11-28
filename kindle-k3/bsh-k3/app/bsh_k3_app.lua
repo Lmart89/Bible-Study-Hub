@@ -29,7 +29,7 @@ local ICONOS = {
     comentario = "\u{F075}", diccionario = "\u{F02D}", notas = "\u{F249}", nueva = "\u{F044}",
     estrella = "\u{F005}", copiar = "\u{F0C5}", pasaje = "\u{F0CA}", buscar = "\u{F002}",
     favoritos = "\u{F02E}", todas = "\u{F07C}", lectura = "\u{F036}", letra = "\u{F031}",
-    engranaje = "\u{F013}", salir = "\u{F011}",
+    engranaje = "\u{F013}", salir = "\u{F011}", devocional = "\u{F073}", musica = "\u{F001}",
 }
 
 --- Pantalla de reposo: el logo con «Bible Study Hub for Kindle 3» (app/suspension/suspension.svg,
@@ -54,6 +54,8 @@ function App:configurarReposo()
 end
 
 function App:abrir()
+    -- antes que nada: que el montón de C no deje al JIT sin sitio para su código (bsh_k3_jit)
+    pcall(function() require("bsh_k3_jit").preparar() end)
     -- de la 1.7 o anterior: datos, ajustes y módulos pasan a los nombres actuales (bsh_migracion)
     require("bsh_migracion").ejecutar{ limpiar_app = true }
     self:configurarReposo()
@@ -65,7 +67,11 @@ function App:abrir()
     Teclas.activar{
         al_inicio = function() self:irAInicio() end,
         al_emergencia = function() self:emergencia() end,
+        -- música: Alt + Espacio / F / M y las teclas de volumen (bsh_k3_musica)
+        al_musica = function(accion) self:teclaMusica(accion) end,
     }
+    -- con música sonando, el reposo propio de la app no cuenta
+    require("bsh_dispositivo").ocupado = function() return require("bsh_k3_musica").ocupado() end
     local Carga = require("bsh_carga")
     UIManager:show(Carga:new{
         plugin_path = self.path,
@@ -79,10 +85,19 @@ function App:abrirLector()
     UIManager:show(self.lector)
 end
 
---- El lector se cerró: la app termina (salvo al reiniciar).
+--- El lector se cerró: la app termina (salvo al reiniciar) y la música se apaga.
 function App:alCerrarLector()
     self.lector = nil
-    if not self.reiniciando then Teclas.desactivar() end
+    if not self.reiniciando then
+        Teclas.desactivar()
+        self:cerrarMusica()
+    end
+end
+
+--- Cierra el motor de música (si se llegó a usar).
+function App:cerrarMusica()
+    local cargada = package.loaded["bsh_k3_musica"]
+    if cargada then pcall(cargada.cerrar) end
 end
 
 --- Home: cierra todo lo que haya encima de la Biblia.
@@ -103,6 +118,7 @@ end
 function App:emergencia()
     logger.warn("[BSH-K3] cierre de emergencia")
     Teclas.desactivar()
+    self:cerrarMusica()
     if self.lector then pcall(self.lector.cerrarBases, self.lector) end
     UIManager:quit(0)
 end
@@ -111,6 +127,7 @@ end
 -- con el código 85, con el que koreader.sh vuelve a abrir reader.lua con los archivos nuevos.
 function App:reiniciarKOReader()
     Teclas.desactivar()
+    self:cerrarMusica()
     if self.lector then pcall(self.lector.cerrarBases, self.lector) end
     UIManager:restartKOReader()
 end
@@ -155,6 +172,8 @@ function App:abrirPanel()
     opcion("buscar", "Buscar en la Biblia…", function() self:pedirBusqueda() end)
     opcion("favoritos", "Favoritos", function() self:abrirFavoritos() end)
     opcion("todas", "Todas las notas", function() self:abrirNotas("todas") end)
+    opcion("devocional", "Devocional de hoy", function() self:abrirDevocionales() end)
+    opcion("musica", require("bsh_k3_musica").textoPanel(), function() self:abrirMusica() end)
     opcion("lectura", "Ajustes de lectura…", function() self:abrirAjustes() end)
     opcion("letra", "Tipo de letra…", function() self:abrirFuentes() end)
     opcion("engranaje", "Ajustes avanzados…", function() self:abrirConfig() end)
@@ -405,6 +424,45 @@ function App:ajustesCambiados(seccion)
         n = n + 1
         top = UIManager:getNthTopWidget(n)
     end
+end
+
+--- Música --------------------------------------------------------------------------------
+
+--- «Música» del panel y Alt + M: el reproductor si suena algo; si no, la lista de music/.
+function App:abrirMusica()
+    require("bsh_k3_reproductor").abrir(self)
+end
+
+--- Teclas de la música en cualquier pantalla (bsh_k3_teclas): «alternar», «siguiente», «abrir»,
+-- «subir» y «bajar» (volumen).
+function App:teclaMusica(accion)
+    local Musica = require("bsh_k3_musica")
+    if accion == "alternar" then
+        Musica.alternar()
+    elseif accion == "siguiente" then
+        if Musica.activa() then Musica.siguiente(true) end
+    elseif accion == "abrir" then
+        if self.lector then self:abrirMusica() end
+    elseif accion == "subir" or accion == "bajar" then
+        local v = Musica.volumen((Musica.volumen()) + (accion == "subir" and 10 or -10))
+        -- en el reproductor ya se ve en su píldora; en otra pantalla, un solo aviso al soltar la
+        -- última pulsación (cada aviso obliga a pintar la pantalla de debajo, y en el K3 cuesta)
+        local top = UIManager:getNthTopWidget()
+        if top and top.name == "bsh_k3_reproductor" then return end
+        if self.aviso_volumen then UIManager:unschedule(self.aviso_volumen) end
+        self.aviso_volumen = function()
+            self.aviso_volumen = nil
+            local InfoMessage = require("ui/widget/infomessage")
+            UIManager:show(InfoMessage:new{ text = "\u{F028}  Volumen " .. Musica.volumen() .. " %", timeout = 1 })
+        end
+        UIManager:scheduleIn(0.7, self.aviso_volumen)
+        return v
+    end
+end
+
+--- «Devocional de hoy»: las fuentes de devocionales (bsh_k3_devocionales).
+function App:abrirDevocionales()
+    require("bsh_k3_devocionales").mostrar(self)
 end
 
 function App:abrirConfig()

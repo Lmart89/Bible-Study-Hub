@@ -23,7 +23,7 @@ comentarios, diccionarios, notas, favoritos, búsqueda y exportación de notas a
 | Carpeta | Dispositivo | Base de KOReader | Versión |
 |---|---|---|---|
 | [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 y Kindle táctiles (paquete `kindlepw2`) | KOReader **v2025.10** | 1.14 |
-| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (teclado y D-Pad, sin pantalla táctil) | KOReader legacy **v2026.07.1** | 1.8 |
+| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (teclado y D-Pad, sin pantalla táctil) | KOReader legacy **v2026.07.1** | 1.22 |
 
 Las dos comparten el mismo núcleo (`bsh_*.lua`); cada una tiene su capa propia (`bsh_pw3_*` táctil, `bsh_k3_*`
 teclado).
@@ -39,10 +39,13 @@ teclado).
 - **Exportar notas a AZW3**, que la biblioteca del Kindle abre como un libro.
 - **Importar bosquejos de Word (.docx)** como notas (Kindle 3).
 - **Favoritos** y marcas de versículos.
-- **Devocional de hoy** (Paperwhite 3): devocionales diarios desde feeds RSS o Atom, como «Leyendo la Biblia» de
+- **Devocional de hoy**: devocionales diarios desde feeds RSS o Atom, como «Leyendo la Biblia» de
   Coalición por el Evangelio o Nuestro Pan Diario, con las citas enlazadas a la Biblia, fuentes editables y los días
   guardados para leer sin conexión. El texto de cada devocional se descarga del sitio de su autor; no se incluye
   en este repositorio.
+- **Música** (Kindle 3): reproductor de los MP3 de la carpeta `music/` con los parlantes y el Jack del propio K3,
+  que sigue sonando mientras se lee, con lista de canciones, repetir, aleatorio, apagado programado y teclas en
+  cualquier pantalla (Alt + Espacio, Alt + F, Alt + M y las de volumen).
 - **Servidor Wi-Fi propio** (funciona sin Internet, también con el hotspot del celular) para recibir
   actualizaciones de la app y módulos desde el navegador del PC o del celular.
 - **Ajustes avanzados**: red, módulos, contraste, modo nocturno, luz y tiempo de reposo.

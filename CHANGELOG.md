@@ -1,5 +1,32 @@
 # Cambios
 
+## 1.22 (Kindle 3) — 2026-11-28
+
+El Kindle 3 pasa de la 1.8 a la 1.22. El Paperwhite 3 sigue en la 1.14.
+
+- **GitHub en «Acerca de»** (1.9), **pantalla de actualización con barra de carga** (1.10), los mismos de la 1.14 del
+  PW3.
+- **Ajustes avanzados sin la ✕** (1.11): en el K3 no se puede tocar; Back vuelve y Menu cierra todo. El título de la
+  barra va centrado en su recuadro. Los nombres de los libros también se reconocen en inglés.
+- **Devocional de hoy** (1.12): la misma función del PW3 (feeds RSS y Atom, Nuestro Pan Diario, fuentes editables y
+  días guardados), manejada con el teclado y el D-Pad.
+- **Música** (1.13): reproductor de los MP3 de la carpeta `music/` del Kindle con el audio del propio K3 (parlantes
+  y Jack). Un motor aparte (`bsh_k3_musica_motor`) maneja GStreamer, así la música sigue sonando mientras se lee.
+  Pantalla «Ahora suena» con portada, progreso, cinco botones y «A continuación»; lista de canciones con «Todo» y
+  «Aleatorio»; menú con apagado programado, volumen, repetir, aleatorio, ir al minuto y detener. Teclas en cualquier
+  pantalla: Alt + Espacio reproducir / pausa, Alt + F siguiente, Alt + M abrir el reproductor, y las teclas de
+  volumen.
+- **Sonido estable** (1.14–1.16): sin cortes ni esperas al pausar mientras BSH está ocupado (el motor tiene más
+  prioridad y la pausa cierra la tubería de audio).
+- **Sin la lentitud de larga duración** (1.17): tras unos 20 minutos, cada pintado pasaba de ~1 s a ~30 s porque el
+  montón de memoria llenaba la zona donde LuaJIT pone su código compilado. Ahora se reserva esa zona al abrir BSH
+  (`bsh_k3_jit`). Probado durante horas sin lentitud.
+- **Reproductor más rápido** (1.18–1.21): solo se repinta lo que cambia (botón, fila, progreso); la pantalla se
+  guarda en memoria y vuelve al instante al cerrar el menú; los botones y la portada son iconos SVG que se dibujan
+  una vez y luego se copian (el reproductor se abre en ~2 s en lugar de ~4,4 s).
+- **«Acerca de» del reproductor** (1.22): en el menú de la música, con el logo del K3 Audio Player, el autor, la
+  dirección de GitHub y la carpeta de música, las canciones y el registro del motor.
+
 ## 1.14 (Paperwhite 3) — 2026-11-17
 
 El Kindle 3 sigue en la 1.8 en este repositorio.

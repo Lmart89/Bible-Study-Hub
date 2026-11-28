@@ -62,7 +62,7 @@ self.ui = require("apps/reader/readerui").instance or require("apps/filemanager/
 | `bsh_migracion` | Pasa datos y ajustes de nombres anteriores (≤ 1.7) a los actuales |
 | `bsh_actualizar`, `bsh_recibir`, `bsh_servidor_web` | Actualización e importación por Wi-Fi: servidor HTTP propio con código de 4 cifras, paquetes `.tar` con manifiesto SHA-256 |
 | `bsh_dispositivo` | Contraste, iluminación, modo nocturno, tiempo de reposo y Wi-Fi |
-| `bsh_devocionales` | «Devocional de hoy»: fuentes, descarga, días guardados y editor de fuentes (por ahora solo en el PW3) |
+| `bsh_devocionales` | «Devocional de hoy»: fuentes, descarga, días guardados y editor de fuentes |
 | `bsh_devocional` | Lector de feeds RSS y Atom y limpieza del HTML del devocional, con las citas enlazadas |
 | `bsh_odb` | Texto completo de Nuestro Pan Diario / Our Daily Bread desde su API pública |
 | `bsh_http` | Descargas HTTP/HTTPS con tiempo límite y redirecciones (de http a https) |
@@ -76,7 +76,14 @@ gestos y panel lateral), `bsh_selector` (selector de referencia: libro → capí
 
 `bsh_k3_app`, `bsh_k3_base`, `bsh_k3_teclas` (Home, Back, Menu, Back mantenido), `bsh_k3_visor` (visor HTML con foco
 de D-Pad), `bsh_k3_lector`, `bsh_k3_panel`, `bsh_k3_busqueda`, `bsh_k3_comentario`, `bsh_k3_diccionario`,
-`bsh_k3_notas` (con editor), `bsh_k3_favoritos`, `bsh_k3_selector`, `bsh_k3_ajustes_avanzados`.
+`bsh_k3_notas` (con editor), `bsh_k3_favoritos`, `bsh_k3_selector`, `bsh_k3_ajustes_avanzados`,
+`bsh_k3_devocionales` (Devocional de hoy con teclado).
+
+Música (solo K3): `bsh_k3_musica` (lista, orden, repetir, aleatorio, apagado programado; habla con el motor por una
+FIFO), `bsh_k3_musica_motor` (proceso aparte con el `luajit` de KOReader que maneja GStreamer por FFI),
+`bsh_k3_mp3` (cabecera MP3: duración y bytes por segundo, para saltar reabriendo el archivo),
+`bsh_k3_reproductor` (pantallas del reproductor y de la lista, con repintado parcial e iconos SVG `iconos/rep_*.svg`)
+y `bsh_k3_jit` (reserva la zona de memoria del código compilado de LuaJIT en el K3).
 
 ### Recursos
 

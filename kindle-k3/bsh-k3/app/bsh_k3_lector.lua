@@ -277,6 +277,12 @@ function Lector:cerrarBases()
     Registro.cerrar()
 end
 
+--- El Kindle se va a dormir: la música (si suena) queda en pausa.
+function Lector:onSuspend()
+    local Musica = package.loaded["bsh_k3_musica"]
+    if Musica then pcall(Musica.alSuspender) end
+end
+
 --- Al despertar el Kindle, el tiempo antes del reposo cuenta de nuevo desde cero.
 function Lector:onResume()
     local ok, Dispositivo = pcall(require, "bsh_dispositivo")

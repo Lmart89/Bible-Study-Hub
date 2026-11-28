@@ -2,8 +2,8 @@
 Pantalla «Acerca de» (alfa 11): logo, nombre, versión y datos de la instalación.
 o.datos: { { "Etiqueta", "valor" }, … }, que prepara el lector con lo que ya tiene abierto.
 Cada app puede cambiar el nombre, el texto de la versión y la descripción, y quitar la ✕ (sin_cerrar:
-en el Kindle 3 se cierra con Back). Bajo la descripción va la dirección de GitHub (Conf.GITHUB), solo
-cuando está puesta.
+en el Kindle 3 se cierra con Back). Bajo la descripción va la dirección de GitHub (Conf.GITHUB) con
+la marca de GitHub (iconos/github.svg) a la izquierda; sin el icono, solo la dirección.
 --]]--
 
 local Blitbuffer = require("ffi/blitbuffer")
@@ -12,6 +12,8 @@ local Device = require("device")
 local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
+local HorizontalGroup = require("ui/widget/horizontalgroup")
+local HorizontalSpan = require("ui/widget/horizontalspan")
 local IconWidget = require("ui/widget/iconwidget")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local TextBoxWidget = require("ui/widget/textboxwidget")
@@ -21,6 +23,7 @@ local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local Conf = require("bsh_conf")
 local UI = require("bsh_ui")
+local lfs = require("libs/libkoreader-lfs")
 local Input = Device.input
 local Screen = Device.screen
 
@@ -34,6 +37,7 @@ local Acerca = InputContainer:extend{
     descripcion = "Estudio bíblico sin conexión para lectores de tinta electrónica con KOReader.",
     sin_cerrar = false, -- sin la ✕ de la esquina
     github = nil,      -- dirección del repositorio (por defecto, Conf.GITHUB); sin ella no se muestra
+    logo = nil,        -- ruta del logo (por defecto, iconos/logo.svg de la app)
 }
 
 function Acerca:init()
@@ -51,7 +55,7 @@ function Acerca:init()
     local logo = Screen:scaleBySize(130)
     local contenido = VerticalGroup:new{
         align = "center",
-        IconWidget:new{ file = self.plugin_path .. "/iconos/logo.svg", width = logo, height = logo },
+        IconWidget:new{ file = self.logo or (self.plugin_path .. "/iconos/logo.svg"), width = logo, height = logo },
         VerticalSpan:new{ width = Screen:scaleBySize(12) },
         TextWidget:new{ text = self.nombre, face = Font:getFace("tfont", 28), bold = true },
         VerticalSpan:new{ width = Screen:scaleBySize(4) },
@@ -68,12 +72,21 @@ function Acerca:init()
     local github = self.github or Conf.GITHUB
     if github and github ~= "" then
         contenido[#contenido + 1] = VerticalSpan:new{ width = Screen:scaleBySize(10) }
-        contenido[#contenido + 1] = TextBoxWidget:new{
-            text = "GitHub: " .. github,
-            face = Font:getFace("cfont", 16),
-            width = ancho,
-            alignment = "center",
-        }
+        local cara = Font:getFace("cfont", 16)
+        local icono = self.plugin_path .. "/iconos/github.svg"
+        local texto = TextWidget:new{ text = github, face = cara, max_width = ancho }
+        local linea = texto
+        if lfs.attributes(icono, "mode") == "file" then
+            local lado = texto:getSize().h
+            linea = HorizontalGroup:new{
+                align = "center",
+                IconWidget:new{ file = icono, width = lado, height = lado },
+                HorizontalSpan:new{ width = Screen:scaleBySize(6) },
+                texto,
+            }
+        end
+        self.linea_github = linea
+        contenido[#contenido + 1] = linea
     end
     contenido[#contenido + 1] = VerticalSpan:new{ width = Screen:scaleBySize(20) }
     for _, dato in ipairs(self.datos or {}) do
