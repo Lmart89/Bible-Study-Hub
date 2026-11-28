@@ -11,11 +11,23 @@ tubería y abre otra que lee el archivo desde el byte que corresponde al segundo
 (bsh_k3_mp3: duración y bytes por segundo). Otros formatos: playbin con su seek. Probado en el K3
 (rondas 4-6 del sondeo de audio): saltos de 120-170 ms, VBR y 320 kbps.
 
+Radio por internet (como en el plugin K3 Audio Player): la GStreamer del K3 no tiene fuente HTTP, así
+que el curl del propio Kindle descarga el stream en una FIFO (<carpeta>/radio) y gst-launch, en un
+proceso hijo, la reproduce:
+    gst-launch fdsrc fd=0 ! queue ! mfw_aacdecoder (o mfw_mp3decoder) ! … ! alsasink < FIFO
+En un proceso hijo porque el decodificador AAC del K3 se cae de vez en cuando con streams HE-AAC (BBN,
+cada ~40-90 s: «failed to allocate 4294967xxx bytes»); el motor sigue vivo y lo vuelve a lanzar en
+1 s. El curl del K3 (OpenSSL 0.9.8) no abre HTTPS moderno: las emisoras van con http://. Si se corta
+la conexión, decodificador y conexión vuelven a empezar juntos, esperando cada vez un poco más; «pausa»
+corta el stream y «sigue» vuelve a conectar (es en vivo: sigue en el presente). El volumen de la radio
+es el del sistema (control «Playback» del K3): cambia sin cortes y se devuelve al parar la radio.
+
 Órdenes (una por línea en la FIFO <carpeta>/ordenes):
-    play <ruta> | desde <seg> <ruta> | pausa | sigue | alterna | detener
+    play <ruta> | desde <seg> <ruta> | radio <aac|mp3> <url> | pausa | sigue | alterna | detener
     ir <seg> | mover <±seg> | vol <0-150> | marca <id> | estado | salir
 Estado en <carpeta>/estado (clave=valor; cada segundo y tras cada orden):
-    estado=detenido|reproduciendo|pausa|fin|error, archivo, pos, dur, vol, error, tipo, kbps, n, pid
+    estado=detenido|reproduciendo|pausa|conectando|fin|error, archivo, pos, dur, vol, error, tipo, kbps, n, pid
+    (con la radio: tipo=radio, archivo=<url>, pos = segundos escuchados)
 Si KOReader deja de existir (cierre o fallo), el motor se cierra solo.
 --]]--
 
@@ -96,6 +108,8 @@ local pid_padre = tonumber(arg[2] or "")
 os.execute("mkdir -p '" .. dir .. "'")
 local RUTA_FIFO = dir .. "/ordenes"
 local RUTA_ESTADO = dir .. "/estado"
+local RUTA_RADIO = dir .. "/radio"
+local RUTA_DAC = dir .. "/dac_base"
 
 local function log(...)
     io.stdout:write(os.date("%H:%M:%S "), table.concat({...}, " "), "\n")
@@ -239,6 +253,206 @@ local function crearPlaybin(estado_gst)
     return true
 end
 
+---------------------------------------------------------------- radio
+-- radio: { codec, url, curl = pid, dec = pid, fifo_fd, intentos, reintentar_en, dec_en, empezo, curl_ok }
+local radio = nil
+local RADIO_MAX_INTENTOS = 12
+
+local function vivo(pid) return pid ~= nil and C.kill(pid, 0) == 0 end
+
+--- Termina un proceso hijo y espera (hasta 1 s) a que no esté: un decodificador nuevo necesita el
+-- dispositivo de audio libre.
+local function terminarHijo(pid)
+    if not vivo(pid) then return end
+    C.kill(pid, 15)
+    for _ = 1, 20 do
+        if not vivo(pid) then return end
+        C.poll(nil, 0, 50)
+    end
+    C.kill(pid, 9)
+end
+
+--- Lanza una orden de la shell en segundo plano y devuelve su pid.
+local function lanzar(cmd)
+    local p = io.popen(cmd .. " & echo $!")
+    local pid = p and tonumber(p:read("*l") or "")
+    if p then p:close() end
+    return pid
+end
+
+--- curl escribe el stream en la FIFO. Si deja de recibir (menos de 1 KB/s durante 20 s: servidor
+-- colgado) se cierra, y el latido empieza otra vez.
+local function lanzarCurl()
+    local url = radio.url:gsub("'", "")
+    radio.curl = lanzar(string.format("curl -s -L -N --connect-timeout 15 --speed-limit 1000 --speed-time 20 "
+        .. "-A BSH-K3 '%s' > '%s' 2>/dev/null", url, RUTA_RADIO))
+    return radio.curl
+end
+
+--- gst-launch lee la FIFO (su entrada estándar) con el decodificador del K3, a volumen completo.
+local function lanzarDecodificador()
+    local dec = radio.codec == "mp3" and "mfw_mp3decoder" or "mfw_aacdecoder"
+    radio.dec = lanzar(string.format("gst-launch fdsrc fd=0 ! queue ! %s ! audioconvert ! audioresample ! "
+        .. "alsasink < '%s' > /dev/null 2>&1", dec, RUTA_RADIO))
+    radio.dec_en = ms()
+    return radio.dec
+end
+
+-- Volumen de la radio: gst-launch no cambia su volumen mientras suena, así que la radio usa el volumen
+-- digital del convertidor del K3 («Playback», WM8960: 0-255, 0,5 dB por paso). El valor que tiene al
+-- empezar la radio es el 100 %; cada porcentaje da la misma ganancia en dB que el volumen de la música
+-- local (20·log10(vol/100)). Al parar la radio se devuelve el valor original, que se guarda en un
+-- archivo por si el motor terminara de golpe (el siguiente arranque lo devuelve).
+local DAC = "Playback"
+local dac_base, dac_ahora = nil, nil
+
+local function dacLeer()
+    local p = io.popen("amixer sget '" .. DAC .. "' 2>/dev/null")
+    local s = p and p:read("*a") or ""
+    if p then p:close() end
+    return tonumber(s:match("Front Left: (%d+)") or s:match("Mono: (%d+)") or "")
+end
+
+local function dacPoner(v)
+    os.execute(string.format("amixer -q sset '%s' %d 2>/dev/null", DAC, v))
+    dac_ahora = v
+end
+
+local function volumenRadio()
+    if not dac_base then
+        local f = io.open(RUTA_DAC, "r")
+        if f then dac_base = tonumber(f:read("*l") or ""); f:close() end
+        if not dac_base then
+            dac_base = dacLeer()
+            if not dac_base then return end
+            f = io.open(RUTA_DAC, "w")
+            if f then f:write(dac_base, "\n"); f:close() end
+        end
+    end
+    local v = 0
+    if E.vol > 0 then v = math.floor(dac_base + 2 * 20 * math.log10(E.vol / 100) + 0.5) end
+    v = math.max(0, math.min(255, v))
+    if v ~= dac_ahora then dacPoner(v) end
+end
+
+local function devolverDac()
+    if not dac_base then return end
+    dacPoner(dac_base)
+    os.remove(RUTA_DAC)
+    dac_base, dac_ahora = nil, nil
+end
+
+--- Vacía la FIFO (el motor la tiene abierta también para leer, sin bloquear).
+local function vaciarFifo()
+    if not radio.fifo_fd then return end
+    local b = ffi.new("char[4096]")
+    while C.read(radio.fifo_fd, b, 4096) > 0 do end
+end
+
+--- Decodificador nuevo Y conexión nueva, con la FIFO vaciada entre medio: el decodificador AAC del K3
+-- no se resincroniza si empieza a mitad de una trama («Internal data flow error»), y una conexión
+-- HTTP nueva siempre empieza al principio de una.
+local function reiniciarStream(motivo)
+    log("radio: " .. motivo .. "; decodificador y conexión de nuevo")
+    terminarHijo(radio.curl)
+    terminarHijo(radio.dec)
+    radio.curl, radio.dec = nil, nil
+    vaciarFifo()
+    lanzarDecodificador()
+    lanzarCurl()
+    E.estado = "conectando"
+end
+
+local function pararRadio()
+    if not radio then return end
+    terminarHijo(radio.curl)
+    terminarHijo(radio.dec)
+    radio.curl, radio.dec = nil, nil
+    devolverDac()
+    if radio.fifo_fd then
+        C.close(radio.fifo_fd)
+        radio.fifo_fd = nil
+    end
+end
+
+--- La FIFO, el decodificador y el primer curl. El motor tiene la FIFO abierta para leer y escribir:
+-- ningún lado la ve cerrada nunca.
+local function crearRadio()
+    pararRadio()
+    destruir()
+    os.remove(RUTA_RADIO)
+    C.mkfifo(RUTA_RADIO, tonumber("600", 8))
+    local fd = C.open(RUTA_RADIO, 2 + O_NONBLOCK) -- O_RDWR
+    if fd < 0 then return false, "no se pudo abrir la FIFO de la radio" end
+    radio.fifo_fd = fd
+    if not lanzarDecodificador() then return false, "no se pudo lanzar gst-launch" end
+    if not lanzarCurl() then return false, "no se pudo lanzar curl" end
+    E.tipo, E.archivo, E.dur, E.pos, E.error, E.kbps = "radio", radio.url, 0, 0, "", 0
+    E.estado = "conectando"
+    radio.empezo = nil
+    radio.reintentar_en = nil
+    volumenRadio()
+    log("radio: conectando con", radio.url, "(" .. radio.codec .. ", curl " .. radio.curl .. ", decodificador " .. radio.dec .. ")")
+    return true
+end
+
+--- Nada funciona (o falla una y otra vez): se para todo y se dice.
+local function rendirseRadio(motivo)
+    pararRadio()
+    E.estado, E.error = "error", "sin conexión con la emisora (" .. tostring(motivo) .. ")"
+    log("radio: se abandona:", motivo)
+end
+
+local function empezarRadio(codec, url)
+    pararRadio()
+    destruir()
+    radio = { codec = codec, url = url, intentos = 0 }
+    local ok, motivo = crearRadio()
+    if not ok then rendirseRadio(motivo) end
+end
+
+--- Una vez por segundo con una emisora puesta. Cualquier corte (curl terminó: red caída, servidor que
+-- cierra o se cuelga; o el decodificador terminó: fallo, audio ocupado) vuelve a empezar
+-- decodificador y conexión juntos, tras 1, 2, 4… hasta 30 s; si el decodificador cayó con la conexión
+-- funcionando (HE-AAC), en 1 s. 60 s sonando bien ponen la cuenta a cero.
+local function latidoRadio()
+    local ahora = ms()
+    local corte = nil
+    if radio.curl and not vivo(radio.curl) then corte = "conexión cerrada"
+    elseif radio.dec and not vivo(radio.dec) then corte = "el decodificador se detuvo" end
+    if corte then
+        local cayo = radio.dec == nil or not vivo(radio.dec)
+        terminarHijo(radio.curl)
+        terminarHijo(radio.dec)
+        radio.curl, radio.dec = nil, nil
+        local espera
+        if cayo and radio.curl_ok then
+            espera = 1
+        else
+            radio.intentos = radio.intentos + 1
+            if radio.intentos > RADIO_MAX_INTENTOS then return rendirseRadio(corte .. ", una y otra vez") end
+            espera = math.min(30, 2 ^ (radio.intentos - 1))
+        end
+        radio.curl_ok = nil
+        radio.reintentar_en = ahora + espera * 1000
+        E.estado = "conectando"
+        log(string.format("radio: %s; de nuevo en %d s (intento %d)", corte, espera, radio.intentos))
+    elseif not radio.dec and radio.reintentar_en and ahora >= radio.reintentar_en then
+        radio.reintentar_en = nil
+        reiniciarStream("reconectando")
+    end
+    -- suena cuando el decodificador lleva 3 s con curl conectado; el tiempo escuchado cuenta desde ahí
+    -- (y sigue contando tras las reconexiones)
+    if E.estado == "conectando" and radio.curl and radio.dec and ahora - radio.dec_en >= 3000 then
+        radio.curl_ok = true
+        E.estado = "reproduciendo"
+        radio.empezo = radio.empezo or ahora
+        log("radio: sonando")
+    end
+    if radio.empezo then E.pos = (ahora - radio.empezo) / 1000 end
+    if radio.intentos > 0 and E.estado == "reproduciendo" and ahora - radio.dec_en > 60000 then radio.intentos = 0 end
+end
+
 local function consultar()
     if not P then return end
     fmt[0] = FMT_TIME
@@ -260,6 +474,8 @@ local function fallar(texto)
 end
 
 local function cargar(ruta, desde)
+    pararRadio()
+    radio = nil
     destruir()
     E.archivo, E.pos, E.dur, E.error, E.kbps = ruta, 0, 0, "", 0
     atasco, pos_anterior = 0, -1
@@ -297,6 +513,7 @@ local function cargar(ruta, desde)
 end
 
 local function ir(seg)
+    if radio then return end -- en vivo: no hay dónde saltar
     if E.estado ~= "reproduciendo" and E.estado ~= "pausa" then return end
     if E.dur > 0 then seg = math.min(seg, E.dur - 1) end
     seg = math.max(0, seg)
@@ -358,6 +575,22 @@ local function ejecutar(linea)
     elseif orden == "desde" then
         local s, ruta = resto:match("^(%S+)%s+(.+)$")
         cargar(ruta or "", tonumber(s))
+    elseif orden == "radio" then
+        local codec, url = resto:match("^(%S+)%s+(%S+)$")
+        if url then empezarRadio(codec, url) else log("radio: se esperaba <aac|mp3> <url>") end
+    elseif orden == "pausa" and radio then
+        -- en vivo: la pausa corta el stream (y suelta el audio); «sigue» vuelve a conectar
+        if E.estado == "reproduciendo" or E.estado == "conectando" then
+            pararRadio()
+            radio.reintentar_en = nil
+            E.estado = "pausa"
+        end
+    elseif orden == "sigue" and radio then
+        if E.estado == "pausa" or E.estado == "error" then
+            radio.intentos = 0
+            local ok, motivo = crearRadio()
+            if not ok then rendirseRadio(motivo) end
+        end
     elseif orden == "pausa" then
         if P and E.estado == "reproduciendo" then
             consultar()
@@ -384,6 +617,8 @@ local function ejecutar(linea)
     elseif orden == "alterna" then
         return ejecutar(E.estado == "pausa" and "sigue" or "pausa")
     elseif orden == "detener" then
+        pararRadio()
+        radio = nil
         destruir()
         E.estado, E.pos = "detenido", 0
     elseif orden == "ir" then
@@ -393,6 +628,7 @@ local function ejecutar(linea)
     elseif orden == "vol" then
         E.vol = math.max(0, math.min(150, tonumber(resto) or 100))
         aplicarVolumen()
+        if radio and radio.fifo_fd then volumenRadio() end
     elseif orden == "marca" then
         E.marca = resto
     elseif orden == "salir" then
@@ -412,6 +648,21 @@ if fd < 0 then
 end
 -- un escritor propio para que la FIFO no quede en EOF entre órdenes
 local fd_w = C.open(RUTA_FIFO, O_WRONLY + O_NONBLOCK)
+
+-- el motor terminó de golpe con la radio puesta la vez anterior: se devuelve el volumen del sistema
+do
+    local f = io.open(RUTA_DAC, "r")
+    if f then
+        dac_base = tonumber(f:read("*l") or "")
+        f:close()
+        if dac_base then
+            log("se devuelve el volumen del sistema que dejó la vez anterior:", dac_base)
+            devolverDac()
+        else
+            os.remove(RUTA_DAC)
+        end
+    end
+end
 
 escribirEstado()
 log("escuchando órdenes en", RUTA_FIFO)
@@ -443,7 +694,9 @@ while corriendo do
     local ahora = os.time()
     if ahora ~= ultimo then
         ultimo = ahora
-        if E.estado == "reproduciendo" then
+        if radio then
+            if E.estado == "conectando" or E.estado == "reproduciendo" then latidoRadio() end
+        elseif E.estado == "reproduciendo" then
             consultar()
             if not tiene_filtrado and E.dur > 0 and E.pos >= E.dur - 0.5 then
                 destruir()
@@ -473,7 +726,9 @@ while corriendo do
     end
 end
 
+pararRadio()
 destruir()
+os.remove(RUTA_RADIO)
 C.close(fd)
 if fd_w >= 0 then C.close(fd_w) end
 E.estado = "cerrado"

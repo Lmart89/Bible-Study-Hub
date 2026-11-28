@@ -85,6 +85,12 @@ FIFO), `bsh_k3_musica_motor` (proceso aparte con el `luajit` de KOReader que man
 `bsh_k3_reproductor` (pantallas del reproductor y de la lista, con repintado parcial e iconos SVG `iconos/rep_*.svg`)
 y `bsh_k3_jit` (reserva la zona de memoria del código compilado de LuaJIT en el K3).
 
+Radio por internet (solo K3, 1.23): `bsh_k3_musica` guarda las emisoras sugeridas (`Musica.EMISORAS`) y
+la emisora puesta; el motor recibe `radio <aac|mp3> <url>`, lanza `curl` (el del Kindle, solo http://)
+hacia una FIFO y `gst-launch` en un proceso aparte que la reproduce, los vigila y los vuelve a lanzar si
+terminan; el volumen es el del sistema (control «Playback» del K3, vía `amixer`). La pantalla
+`bsh_k3_radio` está en `bsh_k3_reproductor` y se abre desde el panel lateral.
+
 ### Recursos
 
 - `iconos/*.svg` — logo e iconos de formato; `iconos/lanzador.png` (PW3) es el icono de la biblioteca.

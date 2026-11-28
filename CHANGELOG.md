@@ -1,5 +1,21 @@
 # Cambios
 
+## 1.23 (Kindle 3) — 2026-11-28
+
+El Paperwhite 3 sigue en la 1.14.
+
+- **Radio por internet**: nueva fila en el panel lateral que abre la radio directamente, sin pasar por
+  el reproductor de música (también desde el menú del reproductor). Ocho emisoras sugeridas y probadas
+  en el K3: BBN Radio Español, BBN Radio English y seis canales de Abiding Radio (Instrumental, Sacred,
+  Bluegrass Hymns, Quiet Meditations, Kids y Seasonal). Pantalla con la emisora, el estado (en vivo,
+  conectando, detenida), el tiempo escuchado y el volumen; teclas de página para cambiar de emisora;
+  menú con apagado programado, volumen, volver a la música local y detener.
+- El curl del propio Kindle descarga el stream y `gst-launch` lo reproduce en un proceso aparte con el
+  decodificador AAC del K3: si se cae, vuelve en 1 s, y si se corta la red, reconecta solo.
+- Las emisoras de BBN usan HE-AAC, que el decodificador del K3 no lleva del todo bien: pueden tener
+  cortes breves (un segundo o menos), y la pantalla lo avisa.
+- El volumen de la radio es el del sistema: cambia sin cortes y vuelve a su valor al detener la radio.
+
 ## 1.22 (Kindle 3) — 2026-11-28
 
 El Kindle 3 pasa de la 1.8 a la 1.22. El Paperwhite 3 sigue en la 1.14.

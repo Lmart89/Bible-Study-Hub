@@ -30,6 +30,7 @@ local ICONOS = {
     estrella = "\u{F005}", copiar = "\u{F0C5}", pasaje = "\u{F0CA}", buscar = "\u{F002}",
     favoritos = "\u{F02E}", todas = "\u{F07C}", lectura = "\u{F036}", letra = "\u{F031}",
     engranaje = "\u{F013}", salir = "\u{F011}", devocional = "\u{F073}", musica = "\u{F001}",
+    radio = "\u{F1EB}",
 }
 
 --- Pantalla de reposo: el logo con «Bible Study Hub for Kindle 3» (app/suspension/suspension.svg,
@@ -174,6 +175,7 @@ function App:abrirPanel()
     opcion("todas", "Todas las notas", function() self:abrirNotas("todas") end)
     opcion("devocional", "Devocional de hoy", function() self:abrirDevocionales() end)
     opcion("musica", require("bsh_k3_musica").textoPanel(), function() self:abrirMusica() end)
+    opcion("radio", require("bsh_k3_musica").textoRadio(), function() self:abrirRadio() end)
     opcion("lectura", "Ajustes de lectura…", function() self:abrirAjustes() end)
     opcion("letra", "Tipo de letra…", function() self:abrirFuentes() end)
     opcion("engranaje", "Ajustes avanzados…", function() self:abrirConfig() end)
@@ -430,7 +432,12 @@ end
 
 --- «Música» del panel y Alt + M: el reproductor si suena algo; si no, la lista de music/.
 function App:abrirMusica()
-    require("bsh_k3_reproductor").abrir(self)
+    require("bsh_k3_reproductor").abrir(self, { musica_local = true })
+end
+
+--- «Radio por internet» del panel: la pantalla de la radio, sin pasar por el reproductor.
+function App:abrirRadio()
+    require("bsh_k3_reproductor").abrirRadio(self)
 end
 
 --- Teclas de la música en cualquier pantalla (bsh_k3_teclas): «alternar», «siguiente», «abrir»,
@@ -442,7 +449,8 @@ function App:teclaMusica(accion)
     elseif accion == "siguiente" then
         if Musica.activa() then Musica.siguiente(true) end
     elseif accion == "abrir" then
-        if self.lector then self:abrirMusica() end
+        -- Alt + M: lo que suena (la radio si hay una emisora puesta; si no, la música)
+        if self.lector then require("bsh_k3_reproductor").abrir(self) end
     elseif accion == "subir" or accion == "bajar" then
         local v = Musica.volumen((Musica.volumen()) + (accion == "subir" and 10 or -10))
         -- en el reproductor ya se ve en su píldora; en otra pantalla, un solo aviso al soltar la

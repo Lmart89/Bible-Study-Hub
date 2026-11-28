@@ -31,6 +31,7 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local ProgressWidget = require("ui/widget/progresswidget")
 local RightContainer = require("ui/widget/container/rightcontainer")
+local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -923,10 +924,286 @@ end
 
 function Canciones:onMenu() return true end
 
+---------------------------------------------------------------- radio por internet
+
+--- Radio por internet: la emisora puesta (icono, nombre, estado), sus tres botones (emisora anterior,
+-- reproducir / detener, emisora siguiente) y la lista de emisoras sugeridas. ◀ ▶ mueven el foco entre
+-- los botones, ▼ baja a la lista, Press acciona, las teclas de página cambian de emisora, Menu abre
+-- las opciones y Back vuelve (la radio sigue sonando).
+local Radio = Pantalla:extend{
+    name = "bsh_k3_radio",
+    titulo = "Radio por internet",
+}
+
+local BOTONES_RADIO = { "anterior", "play", "siguiente" }
+
+local TEXTO_ESTADO = {
+    conectando = "Conectando…", reproduciendo = "EN VIVO", pausa = "Detenida",
+    error = "Sin conexión", detenido = "Detenida",
+}
+
+local AVISO_CORTES = "Aviso: el formato de este stream puede provocar cortes breves en algunos momentos "
+    .. "(el decodificador del K3 se reinicia)."
+
+function Radio:construir()
+    local _e, i = Musica.emisora()
+    self.foco = self.foco or { zona = "botones", i = 2 }
+    local w = Screen:getWidth()
+    self.marco_cabecera = marco(self:cabecera())
+    self.marco_estado = FrameContainer:new{ bordersize = 0, padding = 0, width = w, height = px(40),
+        self:lineaEstado() }
+    local fila = self:filaBotones()
+    self.marco_botones = FrameContainer:new{ bordersize = 0, padding = 0, width = w, height = fila:getSize().h, fila }
+    self.marco_lista = marco(self:listaEmisoras())
+    local contenido = VerticalGroup:new{
+        align = "center",
+        VerticalSpan:new{ width = px(16) },
+        self.marco_cabecera,
+        VerticalSpan:new{ width = px(8) },
+        self.marco_estado,
+        VerticalSpan:new{ width = px(6) },
+        self.marco_botones,
+        VerticalSpan:new{ width = px(14) },
+        self.marco_lista,
+    }
+    self.emisora_mostrada = i
+    local pie = FrameContainer:new{ bordersize = 0, padding = px(10),
+        centrado(texto("◀ ▶ elegir · Press accionar · Menu opciones · Back: la radio sigue", 13,
+            { color = TENUE }), w - px(20)) }
+    self:armar(contenido, pie)
+end
+
+--- Icono de radio, nombre de la emisora y qué es; con BBN, el aviso de cortes.
+function Radio:cabecera()
+    local w = Screen:getWidth()
+    local margen = px(32)
+    local em = Musica.emisora() or Musica.EMISORAS[Musica.ultimaEmisora()]
+    local lado = px(120)
+    local portada = icono("rep_radio", lado, lado, BLANCO, function()
+        return FrameContainer:new{
+            background = TARJETA, bordersize = 0, radius = px(24), padding = 0,
+            CenterContainer:new{ dimen = Geom:new{ w = lado, h = lado },
+                texto("\u{F1EB}", 56, { color = Blitbuffer.COLOR_GRAY_3 }) },
+        }
+    end)
+    local ancho = w - 2 * margen - lado - px(22)
+    local datos = VerticalGroup:new{
+        align = "left",
+        texto(Musica.emisora() and "AL AIRE" or "RADIO POR INTERNET", 14, { negrita = true, color = TENUE }),
+        VerticalSpan:new{ width = px(6) },
+        texto(em.nombre, 24, { negrita = true, max = ancho }),
+        VerticalSpan:new{ width = px(6) },
+        texto(em.info, 15, { color = TENUE, max = ancho }),
+        VerticalSpan:new{ width = px(6) },
+        -- siempre el mismo alto (dos líneas), con aviso o sin él: la cabecera no cambia de tamaño
+        TextBoxWidget:new{ text = em.cortes and AVISO_CORTES or " \n ", face = Font:getFace("cfont", 13),
+            fgcolor = NEGRO, bold = true, width = ancho },
+    }
+    local cabecera = HorizontalGroup:new{ align = "center",
+        HorizontalSpan:new{ width = margen }, portada, HorizontalSpan:new{ width = px(22) }, datos }
+    return LeftContainer:new{ dimen = Geom:new{ w = w, h = cabecera:getSize().h }, cabecera }
+end
+
+--- «EN VIVO · 12:30 escuchado», «Conectando…», «Detenida»… y el volumen.
+function Radio:lineaEstado()
+    local w = Screen:getWidth()
+    local e = Musica.estado()
+    local puesta = Musica.emisora() ~= nil
+    local estado = puesta and (e.estado or "detenido") or "detenido"
+    self.pos_mostrada = e.pos or 0
+    local izq = pildora(TEXTO_ESTADO[estado] or estado,
+        (estado == "reproduciendo") and { fondo = NEGRO, color = BLANCO } or nil)
+    local escuchado = (puesta and estado == "reproduciendo") and (Mp3.tiempo(e.pos or 0) .. " escuchado") or ""
+    local fila = HorizontalGroup:new{ align = "center", izq, HorizontalSpan:new{ width = px(12) },
+        texto(escuchado, 16, { color = TENUE }) }
+    return CenterContainer:new{ dimen = Geom:new{ w = w, h = px(40) },
+        extremos(fila, texto("Volumen " .. Musica.volumen() .. " %", 16, { color = TENUE }), w - 2 * px(32)) }
+end
+
+local function estadoBoton()
+    return { estado = Musica.sonando() and "reproduciendo" or "pausa" }
+end
+
+function Radio:filaBotones()
+    local e = estadoBoton()
+    local fila = HorizontalGroup:new{ align = "center" }
+    self.marcos_botones = {}
+    for n, id in ipairs(BOTONES_RADIO) do
+        if n > 1 then fila[#fila + 1] = HorizontalSpan:new{ width = px(24) } end
+        self.marcos_botones[n] = marco(Reproductor.boton(self, id, self.foco.zona == "botones" and self.foco.i == n, e))
+        fila[#fila + 1] = self.marcos_botones[n]
+    end
+    return centrado(fila, Screen:getWidth())
+end
+
+function Radio:repintarBotones(lista)
+    local e = estadoBoton()
+    for _, n in ipairs(lista) do
+        local m = self.marcos_botones and self.marcos_botones[n]
+        if not (m and m.dimen and m.dimen.x) then
+            return self:repintarParte(self.marco_botones, self:filaBotones())
+        end
+        local enfocado = self.foco.zona == "botones" and self.foco.i == n
+        if not self:repintarParte(m, Reproductor.boton(self, BOTONES_RADIO[n], enfocado, e)) then return false end
+    end
+    return true
+end
+
+--- Una fila de emisora: ♪ y fondo negro en la que suena, gris si tiene el foco; «puede cortarse» en BBN.
+function Radio:filaEmisora(n)
+    local em = Musica.EMISORAS[n]
+    local ancho = Screen:getWidth() - 2 * px(24) - 2 * px(14)
+    local _e, puesta = Musica.emisora()
+    local suena = puesta == n
+    local enfocada = self.foco.zona == "lista" and self.foco.i == n
+    local fondo = nil
+    if suena then fondo = enfocada and Blitbuffer.COLOR_GRAY_4 or NEGRO
+    elseif enfocada then fondo = FOCO end
+    local color = suena and BLANCO or NEGRO
+    return FrameContainer:new{
+        background = fondo, bordersize = 0, radius = px(14), padding = 0,
+        padding_left = px(10), padding_right = px(10), padding_top = px(6), padding_bottom = px(6),
+        extremos(HorizontalGroup:new{ align = "center",
+                CenterContainer:new{ dimen = Geom:new{ w = px(24), h = px(22) },
+                    texto(suena and I.musica or tostring(n), 14, { negrita = true, color = suena and BLANCO or TENUE }) },
+                HorizontalSpan:new{ width = px(10) },
+                texto(em.nombre, 17, { negrita = enfocada or suena, color = color, max = ancho - px(160) }) },
+            texto(em.cortes and "puede cortarse" or "", 13, { color = suena and BLANCO or TENUE }), ancho - px(20)),
+    }
+end
+
+function Radio:listaEmisoras()
+    local w = Screen:getWidth()
+    self.marcos_emisoras = {}
+    local tarjeta = VerticalGroup:new{ align = "left",
+        texto("EMISORAS SUGERIDAS", 14, { negrita = true, color = TENUE }), VerticalSpan:new{ width = px(4) } }
+    for n in ipairs(Musica.EMISORAS) do
+        self.marcos_emisoras[n] = marco(self:filaEmisora(n))
+        tarjeta[#tarjeta + 1] = self.marcos_emisoras[n]
+    end
+    return FrameContainer:new{
+        background = TARJETA, bordersize = 0, radius = px(22), padding = px(12),
+        padding_left = px(14), padding_right = px(14), width = w - 2 * px(24),
+        tarjeta,
+    }
+end
+
+function Radio:moverFoco(nuevo)
+    local viejo = self.foco
+    self.foco = nuevo
+    local ok = true
+    for _, f in ipairs({ viejo, nuevo }) do
+        if f.zona == "botones" then
+            ok = self:repintarBotones({ f.i }) and ok
+        elseif self.marcos_emisoras and self.marcos_emisoras[f.i] then
+            ok = self:repintarParte(self.marcos_emisoras[f.i], self:filaEmisora(f.i), TARJETA) and ok
+        end
+    end
+    if not ok then self:redibujar() end
+end
+
+function Radio:alCambiar(cambio)
+    if cambio == "pos" then
+        local pos = Musica.estado().pos or 0
+        -- cada 30 s (cada repintado cuesta CPU que el audio también usa)
+        if math.floor(pos / 30) == math.floor((self.pos_mostrada or 0) / 30) then return end
+        self:repintarParte(self.marco_estado, self:lineaEstado())
+        return
+    end
+    if cambio == "estado" or cambio == "volumen" then
+        self:repintarParte(self.marco_estado, self:lineaEstado())
+        if cambio == "estado" then self:repintarBotones({ 2 }) end
+        return
+    end
+    if cambio == "pista" then
+        -- otra emisora: cabecera, estado, ▶ / ‖ y las dos filas que cambian
+        local _e, i = Musica.emisora()
+        local ok = self:repintarParte(self.marco_cabecera, self:cabecera())
+        ok = self:repintarParte(self.marco_estado, self:lineaEstado()) and ok
+        ok = self:repintarBotones({ 2 }) and ok
+        for _, n in ipairs({ self.emisora_mostrada, i }) do
+            if n and self.marcos_emisoras and self.marcos_emisoras[n] then
+                ok = self:repintarParte(self.marcos_emisoras[n], self:filaEmisora(n), TARJETA) and ok
+            end
+        end
+        self.emisora_mostrada = i
+        if not ok then self:redibujar() end
+        return
+    end
+    self:redibujar()
+end
+
+function Radio:accionar(id)
+    local total = #Musica.EMISORAS
+    local ultima = Musica.ultimaEmisora()
+    if id == "play" then
+        if Musica.emisora() then Musica.alternar() else Musica.reproducirEmisora(ultima) end
+    elseif id == "siguiente" then
+        if Musica.emisora() then Musica.siguiente(true) else Musica.reproducirEmisora(ultima % total + 1) end
+    elseif id == "anterior" then
+        if Musica.emisora() then Musica.anterior() else Musica.reproducirEmisora((ultima - 2) % total + 1) end
+    end
+end
+
+function Radio:onIzquierda()
+    if self.foco.zona == "botones" and self.foco.i > 1 then
+        self.foco.i = self.foco.i - 1
+        if not self:repintarBotones({ self.foco.i + 1, self.foco.i }) then self:redibujar() end
+    end
+    return true
+end
+
+function Radio:onDerecha()
+    if self.foco.zona == "botones" and self.foco.i < #BOTONES_RADIO then
+        self.foco.i = self.foco.i + 1
+        if not self:repintarBotones({ self.foco.i - 1, self.foco.i }) then self:redibujar() end
+    end
+    return true
+end
+
+function Radio:onAbajo()
+    if self.foco.zona == "botones" then
+        local _e, i = Musica.emisora()
+        self:moverFoco{ zona = "lista", i = i or 1 }
+    elseif self.foco.i < #Musica.EMISORAS then
+        self:moverFoco{ zona = "lista", i = self.foco.i + 1 }
+    end
+    return true
+end
+
+function Radio:onArriba()
+    if self.foco.zona ~= "lista" then return true end
+    if self.foco.i > 1 then
+        self:moverFoco{ zona = "lista", i = self.foco.i - 1 }
+    else
+        self:moverFoco{ zona = "botones", i = 2 }
+    end
+    return true
+end
+
+function Radio:onActivar()
+    if self.foco.zona == "lista" then
+        local _e, i = Musica.emisora()
+        if i == self.foco.i then Musica.alternar() else Musica.reproducirEmisora(self.foco.i) end
+    else
+        self:accionar(BOTONES_RADIO[self.foco.i])
+    end
+    return true
+end
+
+function Radio:onPaginaSiguiente() self:accionar("siguiente") return true end
+function Radio:onPaginaAnterior() self:accionar("anterior") return true end
+
+function Radio:onMenu()
+    M.menuRadio(self)
+    return true
+end
+
 ---------------------------------------------------------------- menú del reproductor
 
 M.Reproductor = Reproductor
 M.Canciones = Canciones
+M.Radio = Radio
 
 local TECLAS = [[
 En cualquier pantalla de BSH
@@ -944,7 +1221,12 @@ En el reproductor
   Back            volver; la música sigue
 
 En la lista de canciones
-  ▲ ▼  elegir · Press  reproducir · páginas  pasar de página]]
+  ▲ ▼  elegir · Press  reproducir · páginas  pasar de página
+
+En la radio por internet
+  ◀ ▶  botones · ▲ ▼  emisoras · Press  sintonizar / detener
+  Teclas de página   emisora siguiente / anterior
+  Alt + Espacio / Alt + F también detienen / cambian de emisora]]
 
 function M.menu(rep)
     local opciones = {}
@@ -1000,6 +1282,10 @@ function M.menu(rep)
     opcion(I.lista, "Lista de canciones", function()
         UIManager:show(Canciones:new{ app = rep.app, desde_reproductor = true })
     end)
+    opcion("\u{F1EB}", "Radio por internet", function()
+        UIManager:close(rep)
+        M.abrirRadio(rep.app)
+    end)
     opcion(I.detener, "Detener la música", function()
         Musica.detener()
         UIManager:close(rep)
@@ -1034,10 +1320,59 @@ function M.acerca(rep)
     })
 end
 
---- Abre la música: el reproductor si suena algo; si no, la lista. Sin canciones, un aviso.
-function M.abrir(app)
+--- Opciones de la radio: apagado programado, volumen, volver a la música local, detener, teclas y
+-- «Acerca de».
+function M.menuRadio(radio)
+    local opciones = {}
+    local function opcion(icono_, t, accion) opciones[#opciones + 1] = { icono_ .. "   " .. t, accion } end
+    local falta = Musica.faltaApagar()
+    opcion(I.reloj, "Apagar en… · " .. (falta and (falta .. " min") or "no"), function()
+        local o = {}
+        for _, m in ipairs({ 15, 30, 45, 60, 90 }) do
+            o[#o + 1] = { texto = m .. " minutos", al_tocar = function() Musica.apagarEn(m) end }
+        end
+        o[#o + 1] = { texto = "No apagar", actual = not falta, al_tocar = function() Musica.apagarEn(nil) end }
+        elegir("Apagar la radio en…", o)
+    end)
+    opcion(I.volumen, "Volumen · " .. Musica.volumen() .. " %", function()
+        local o = {}
+        for _, v in ipairs({ 20, 40, 60, 70, 80, 100, 120, 150 }) do
+            o[#o + 1] = { texto = v .. " %", actual = Musica.volumen() == v, al_tocar = function() Musica.volumen(v) end }
+        end
+        elegir("Volumen", o)
+    end)
+    opcion(I.lista, "Música local", function()
+        UIManager:close(radio)
+        M.abrir(radio.app, { musica_local = true })
+    end)
+    opcion(I.detener, "Detener la radio", function()
+        Musica.detener()
+        UIManager:close(radio)
+    end)
+    opcion(I.teclas, "Teclas del reproductor", function()
+        UIManager:show(InfoMessage:new{ text = TECLAS, monospace_font = true })
+    end)
+    opcion("\u{F05A}", "Acerca de", function() M.acerca(radio) end)
+    local Panel = require("bsh_k3_panel")
+    UIManager:show(Panel:new{ titulo = "Opciones de la radio", opciones = opciones, arriba = radio.alto_barra },
+        nil, nil, 0, radio.alto_barra)
+end
+
+--- Abre la radio por internet (no sintoniza nada sola: se elige una emisora). Desde el panel lateral
+-- y desde el reproductor.
+function M.abrirRadio(app)
+    local top = UIManager:getNthTopWidget()
+    if top and top.name == "bsh_k3_radio" then return end
+    UIManager:show(Radio:new{ app = app })
+end
+
+--- Abre la música: la radio si hay una emisora puesta; el reproductor si suena algo; si no, la lista.
+-- Sin canciones, un aviso. o.musica_local: a la música local aunque suene la radio.
+function M.abrir(app, o)
+    o = o or {}
     local top = UIManager:getNthTopWidget()
     if top and (top.name == "bsh_k3_reproductor" or top.name == "bsh_k3_canciones") then return end
+    if Musica.emisora() and not o.musica_local then return M.abrirRadio(app) end
     local lista = Musica.canciones(true)
     if #lista == 0 then
         UIManager:show(InfoMessage:new{
@@ -1045,7 +1380,7 @@ function M.abrir(app)
         })
         return
     end
-    if Musica.activa() then
+    if Musica.activa() and not Musica.emisora() then
         UIManager:show(Reproductor:new{ app = app })
     else
         UIManager:show(Canciones:new{ app = app })

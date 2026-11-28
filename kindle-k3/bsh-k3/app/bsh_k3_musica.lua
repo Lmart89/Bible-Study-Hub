@@ -50,6 +50,7 @@ local lista = nil      -- canciones de music/
 local orden = nil      -- índices de lista en el orden de reproducción (aleatorio o no)
 local paso = 0         -- posición actual dentro de orden
 local actual = nil     -- índice en lista de la canción actual
+local emisora = nil    -- índice en Musica.EMISORAS de la emisora puesta (nil: música local)
 local E = { estado = "detenido", pos = 0, dur = 0 }
 local oyentes = {}
 local pendientes = {}  -- órdenes que esperan a que el motor arranque
@@ -302,11 +303,71 @@ end
 
 ---------------------------------------------------------------- acciones
 
+---------------------------------------------------------------- radio por internet
+-- Emisoras sugeridas, todas probadas en el Kindle 3 (las mismas del plugin K3 Audio Player).
+-- Direcciones http:// simples: el curl del K3 (OpenSSL 0.9.8) no abre HTTPS moderno. codec: lo que
+-- lleva el stream (todas mandan AAC en tramas ADTS).
+-- cortes: streams HE-AAC (todos los de BBN, en cualquier idioma): el decodificador AAC del K3 se cae
+-- con ellos de vez en cuando (cada 1-2 min en las pruebas); el motor lo vuelve a lanzar, con unos
+-- segundos de silencio.
+-- Más adelante: emisoras añadidas por el usuario, con una comprobación de que el K3 puede decodificarlas.
+Musica.EMISORAS = {
+    { nombre = "BBN Radio Español", info = "Bible Broadcasting Network · HE-AAC 64 kbps", codec = "aac",
+      url = "http://streams.radiomast.io/475ebed1-595e-4717-b888-64fe8fc6b09f", cortes = true },
+    { nombre = "BBN Radio English", info = "Bible Broadcasting Network · HE-AAC 64 kbps", codec = "aac",
+      url = "http://streams.radiomast.io/844b0a81-f4b9-485e-adaa-aab8d3ea9f7f", cortes = true },
+    { nombre = "Abiding Radio · Instrumental", info = "AAC 128 kbps", codec = "aac",
+      url = "http://streams.abidingradio.com:7800/instrumental" },
+    { nombre = "Abiding Radio · Sacred", info = "AAC 128 kbps", codec = "aac",
+      url = "http://streams.abidingradio.com:7820/sacred" },
+    { nombre = "Abiding Radio · Bluegrass Hymns", info = "AAC 128 kbps", codec = "aac",
+      url = "http://streams.abidingradio.com:7840/bluegrass" },
+    { nombre = "Abiding Radio · Quiet Meditations", info = "AAC 128 kbps", codec = "aac",
+      url = "http://streams.abidingradio.com:7850/quiet" },
+    { nombre = "Abiding Radio · Kids", info = "AAC 128 kbps", codec = "aac",
+      url = "http://streams.abidingradio.com:7810/kids" },
+    { nombre = "Abiding Radio · Seasonal", info = "AAC 128 kbps", codec = "aac",
+      url = "http://streams.abidingradio.com:7830/seasonal" },
+}
+
+--- La emisora puesta (tabla e índice), o nil si suena la música local (o nada).
+function Musica.emisora()
+    return emisora and Musica.EMISORAS[emisora], emisora
+end
+
+--- La última emisora escuchada (índice), para que «Radio por internet» empiece ahí.
+function Musica.ultimaEmisora()
+    local i = ajustes().ultima_emisora
+    return Musica.EMISORAS[i or 0] and i or 1
+end
+
+--- Sintoniza la emisora i. Reemplaza a la música local (el K3 suena una cosa a la vez).
+function Musica.reproducirEmisora(i)
+    local em = Musica.EMISORAS[i]
+    if not em then return end
+    Musica.recordarPosicion(true)
+    actual = nil
+    emisora = i
+    fin_atendido = nil
+    local a = ajustes()
+    a.ultima_emisora = i
+    guardarAjustes()
+    E = { estado = "conectando", pos = 0, dur = 0, archivo = em.url }
+    marca = marca + 1
+    enviar("vol " .. a.vol)
+    enviar("marca " .. marca)
+    enviar("radio " .. em.codec .. " " .. em.url)
+    avisar("pista")
+end
+
+---------------------------------------------------------------- música local
+
 --- Reproduce la canción i de la lista (desde el segundo «desde»).
 function Musica.reproducir(i, desde)
     local l = Musica.canciones()
     local c = l[i]
     if not c then return end
+    emisora = nil
     if not orden or #orden ~= #l then
         hacerOrden(i)
     else
@@ -348,16 +409,32 @@ function Musica.continuar()
 end
 
 function Musica.activa()
-    return actual ~= nil and (E.estado == "reproduciendo" or E.estado == "pausa")
+    return (actual ~= nil and (E.estado == "reproduciendo" or E.estado == "pausa"))
+        or (emisora ~= nil and (E.estado == "reproduciendo" or E.estado == "pausa" or E.estado == "conectando"))
 end
 
 function Musica.sonando()
-    return actual ~= nil and E.estado == "reproduciendo"
+    return (actual ~= nil and E.estado == "reproduciendo")
+        or (emisora ~= nil and (E.estado == "reproduciendo" or E.estado == "conectando"))
 end
 
 function Musica.estado() return E end
 
 function Musica.alternar()
+    if emisora then
+        -- en vivo: la pausa corta el stream; al seguir se vuelve a conectar (sigue en el presente)
+        if E.estado == "reproduciendo" or E.estado == "conectando" then
+            E.estado = "pausa"
+            enviar("pausa")
+        elseif E.estado == "pausa" or E.estado == "error" then
+            E.estado = "conectando"
+            enviar("sigue")
+        else
+            return Musica.reproducirEmisora(emisora)
+        end
+        avisar("estado")
+        return
+    end
     if not actual then
         -- nada cargado: la última que sonó, o la primera de la lista
         if Musica.ultima() then return Musica.continuar() end
@@ -383,6 +460,7 @@ end
 
 --- Siguiente según el orden; «manual» ignora «repetir una».
 function Musica.siguiente(manual)
+    if emisora then return Musica.reproducirEmisora(emisora % #Musica.EMISORAS + 1) end
     local l = Musica.canciones()
     if #l == 0 then return end
     if not orden then hacerOrden(actual or 1) end
@@ -405,6 +483,7 @@ end
 
 --- Anterior; con más de 3 s de canción, vuelve a su principio.
 function Musica.anterior()
+    if emisora then return Musica.reproducirEmisora((emisora - 2) % #Musica.EMISORAS + 1) end
     if not actual then return end
     if (E.pos or 0) > 3 then return Musica.ir(0) end
     if not orden then hacerOrden(actual) end
@@ -414,7 +493,7 @@ function Musica.anterior()
 end
 
 function Musica.ir(seg)
-    if not Musica.activa() then return end
+    if emisora or not Musica.activa() then return end
     E.pos = math.max(0, seg)
     enviar(string.format("ir %d", E.pos))
     avisar("pos")
@@ -478,8 +557,9 @@ end
 function Musica.detener()
     Musica.recordarPosicion(true)
     Musica.apagarEn(nil)
-    if actual then enviar("detener") end
+    if actual or emisora then enviar("detener") end
     actual = nil
+    emisora = nil
     E = { estado = "detenido", pos = 0, dur = 0 }
     avisar("estado")
 end
@@ -494,6 +574,7 @@ function Musica.cerrar()
     pendientes = {}
     escribirFifo("salir")
     actual = nil
+    emisora = nil
     E = { estado = "detenido", pos = 0, dur = 0 }
 end
 
@@ -526,13 +607,22 @@ end
 
 --- Texto de la insignia de la barra: «♪ ▶», «♪ ‖» o nil.
 function Musica.insignia()
-    if not actual then return nil end
-    if E.estado == "reproduciendo" then return "\u{F001} \u{F04B}" end
+    if not actual and not emisora then return nil end
+    if E.estado == "reproduciendo" or (emisora and E.estado == "conectando") then return "\u{F001} \u{F04B}" end
     if E.estado == "pausa" then return "\u{F001} \u{F04C}" end
     return nil
 end
 
 --- Texto de la fila del panel lateral.
+--- Texto de la fila «Radio por internet» del panel lateral: la emisora puesta, si la hay.
+function Musica.textoRadio()
+    local em = Musica.emisora()
+    if em and Musica.activa() then
+        return "Radio · " .. (E.estado == "pausa" and "‖ " or "▶ ") .. em.nombre
+    end
+    return "Radio por internet"
+end
+
 function Musica.textoPanel()
     local c = Musica.actual()
     if c and Musica.activa() then
@@ -569,7 +659,23 @@ latido = function()
         ultimo_latido = t
     end
     local e = leerEstado()
-    if e and actual then
+    if e and emisora then
+        -- la radio: conectando / reproduciendo / pausa, o un error cuando dejó de reintentar
+        local em = Musica.EMISORAS[emisora]
+        if e.marca == tostring(marca) and e.archivo == em.url then
+            local antes = E.estado
+            if e.estado == "error" then
+                if antes ~= "error" then
+                    logger.warn("[BSH-K3] radio:", e.error)
+                    E.estado, E.error = "error", e.error
+                    avisar("estado")
+                end
+            elseif e.estado == "reproduciendo" or e.estado == "conectando" or e.estado == "pausa" then
+                E.estado, E.pos, E.error = e.estado, e.pos, nil
+                if E.estado ~= antes then avisar("estado") else avisar("pos") end
+            end
+        end
+    elseif e and actual then
         local antes = E.estado
         local cancion = Musica.canciones()[actual]
         -- el estado es de la última canción pedida (no de la anterior, mientras el motor cambia)

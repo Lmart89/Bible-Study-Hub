@@ -27,7 +27,7 @@ reader, commentaries, dictionaries, notes, favorites, search, and export of note
 | Folder | Device | KOReader base | Version |
 |---|---|---|---|
 | [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 and touch Kindles (`kindlepw2` package) | KOReader **v2025.10** | 1.14 |
-| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (keyboard and D-pad, no touchscreen) | KOReader legacy **v2026.07.1** | 1.22 |
+| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (keyboard and D-pad, no touchscreen) | KOReader legacy **v2026.07.1** | 1.23 |
 
 Both share the same core (`bsh_*.lua`); each has its own layer (`bsh_pw3_*` for touch, `bsh_k3_*` for keyboard).
 
@@ -49,6 +49,8 @@ Both share the same core (`bsh_*.lua`); each has its own layer (`bsh_pw3_*` for 
 - **Music** (Kindle 3): plays the MP3 files of the `music/` folder through the K3's own speakers and headphone
   jack, and keeps playing while you read, with a song list, repeat, shuffle, sleep timer and keys on any screen
   (Alt + Space, Alt + F, Alt + M and the volume keys).
+- **Internet radio** (Kindle 3): suggested Christian stations (BBN Radio in Spanish and English and the Abiding
+  Radio channels) through the K3's own audio, from the side panel, while you read.
 - **Built-in Wi-Fi server** (works offline, including over a phone hotspot) to receive app updates and modules from
   a computer or phone browser.
 - **Advanced settings**: network, modules, contrast, night mode, frontlight and sleep timeout.
