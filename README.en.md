@@ -27,7 +27,7 @@ reader, commentaries, dictionaries, notes, favorites, search, and export of note
 | Folder | Device | KOReader base | Version |
 |---|---|---|---|
 | [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 and touch Kindles (`kindlepw2` package) | KOReader **v2025.10** | 1.14 |
-| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (keyboard and D-pad, no touchscreen) | KOReader legacy **v2026.07.1** | 1.23 |
+| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (keyboard and D-pad, no touchscreen) | KOReader legacy **v2026.07.1** | 1.24 |
 
 Both share the same core (`bsh_*.lua`); each has its own layer (`bsh_pw3_*` for touch, `bsh_k3_*` for keyboard).
 

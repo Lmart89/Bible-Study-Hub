@@ -23,7 +23,7 @@ comentarios, diccionarios, notas, favoritos, búsqueda y exportación de notas a
 | Carpeta | Dispositivo | Base de KOReader | Versión |
 |---|---|---|---|
 | [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 y Kindle táctiles (paquete `kindlepw2`) | KOReader **v2025.10** | 1.14 |
-| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (teclado y D-Pad, sin pantalla táctil) | KOReader legacy **v2026.07.1** | 1.23 |
+| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (teclado y D-Pad, sin pantalla táctil) | KOReader legacy **v2026.07.1** | 1.24 |
 
 Las dos comparten el mismo núcleo (`bsh_*.lua`); cada una tiene su capa propia (`bsh_pw3_*` táctil, `bsh_k3_*`
 teclado).

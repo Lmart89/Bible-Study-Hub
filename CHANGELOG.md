@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.24 (Kindle 3) — 2026-11-28
+
+El Paperwhite 3 sigue en la 1.14.
+
+- **Panel lateral con todas las opciones**: con Música, Radio y el Devocional, el panel de la Biblia ya no cabía en
+  la pantalla y las últimas opciones («Ajustes avanzados…», «Salir») quedaban fuera. Ahora muestra las opciones por
+  tandas, con «▼ más opciones» abajo y «▲ más opciones» arriba. El D-Pad pasa a la tanda siguiente desde la última
+  opción visible y vuelve a la anterior desde la primera; desde «Salir», abajo vuelve al principio. Si todas caben, el
+  panel se ve como antes.
+
 ## 1.23 (Kindle 3) — 2026-11-28
 
 El Paperwhite 3 sigue en la 1.14.
