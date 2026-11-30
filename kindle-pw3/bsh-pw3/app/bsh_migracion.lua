@@ -93,7 +93,7 @@ end
 --- Saca de app/ los módulos con nombre viejo. Con una versión anterior guardada (app.anterior),
 -- van allí para que «Volver a la versión anterior» los recupere; si no, se borran.
 function Migracion.limpiarApp(base)
-    base = base or lfs.currentdir()
+    base = base or os.getenv("BSH_DIR") or lfs.currentdir() -- BSH_DIR: desde la 2.0 (bsh_arranque)
     local app = base .. "/app"
     if lfs.attributes(app, "mode") ~= "directory" then return 0 end
     local anterior = base .. "/app.anterior"

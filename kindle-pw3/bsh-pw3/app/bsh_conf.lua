@@ -60,8 +60,14 @@ function Conf.guardar(clave, valor)
 end
 
 --- Carpeta donde se buscan los módulos: la del .conf o data/ dentro del plugin.
+--- La carpeta de módulos elegida en Ajustes avanzados o, si no hay ninguna o ya no existe (p. ej.
+-- se borró la copia completa de BSH a la que apuntaba), la propia de la app (app/data).
 function Conf.carpetaModulos(plugin_path)
-    return Conf.leer().carpeta_modulos or (plugin_path .. "/data")
+    local elegida = Conf.leer().carpeta_modulos
+    if elegida and require("libs/libkoreader-lfs").attributes(elegida, "mode") == "directory" then
+        return elegida
+    end
+    return plugin_path .. "/data"
 end
 
 return Conf

@@ -507,6 +507,7 @@ function Vista:onClose()
 end
 
 Devocionales.Vista = Vista
+Devocionales.fechaCorta = fechaCorta
 
 --- Lista de fuentes («Devocional de hoy») ---------------------------------------------------
 
@@ -514,6 +515,9 @@ local Pantalla = InputContainer:extend{
     name = "bsh_devocionales",
     covers_fullscreen = true,
     biblia = nil, plugin_path = nil, al_abrir = nil, al_cambiar_ajustes = nil,
+    sin_cerrar = false, -- sin la ✕ de la barra (Kindle 3: se cierra con Back)
+    ayuda = "Toca una fuente para leer su devocional de hoy. Lo descargado se puede leer sin conexión.",
+    Editor = nil,       -- la clase del editor de fuentes (nil = Devocionales.Editor)
 }
 
 function Pantalla:init()
@@ -534,7 +538,7 @@ function Pantalla:construir()
     local barra = UI.barra{
         texto = "Devocional de hoy",
         show_parent = self,
-        derecha = { { icono = "close", callback = function() self:onClose() end } },
+        derecha = not self.sin_cerrar and { { icono = "close", callback = function() self:onClose() end } } or nil,
     }
     local filas = VerticalGroup:new{ align = "left", barra }
     self.filas_menu = {}
@@ -569,7 +573,10 @@ function Pantalla:construir()
         fila("sugeridas", "Fuentes sugeridas…", nil, function() self:elegirSugerida() end)
     end
     linea()
-    seccion("Toca una fuente para leer su devocional de hoy. Lo descargado se puede leer sin conexión.")
+    -- en varias líneas si hace falta (la pantalla del Kindle 3 es estrecha)
+    filas[#filas + 1] = FrameContainer:new{ padding = relleno, bordersize = 0,
+        TextBoxWidget:new{ text = self.ayuda, face = Font:getFace("x_smallinfofont"),
+            fgcolor = Blitbuffer.COLOR_DARK_GRAY, width = screen_w - 2 * relleno } }
 
     self[1] = FrameContainer:new{
         width = screen_w, height = screen_h,
@@ -711,7 +718,7 @@ function Pantalla:editarFuentes()
 end
 
 function Pantalla:editarFuente(indice)
-    UIManager:show(Devocionales.Editor:new{ indice = indice, lista = self })
+    UIManager:show((self.Editor or Devocionales.Editor):new{ indice = indice, lista = self })
 end
 
 function Pantalla:onShow()
@@ -756,6 +763,7 @@ local Editor = InputContainer:extend{
     name = "bsh_devocional_fuente",
     covers_fullscreen = true,
     indice = nil, lista = nil,
+    sin_cerrar = false, -- sin el ‹ de la barra (Kindle 3: se vuelve con Back)
 }
 
 function Editor:init()
@@ -786,7 +794,7 @@ function Editor:construir()
     local barra = UI.barra{
         texto = "Editar fuente",
         show_parent = self,
-        izquierda = { { icono = "chevron.left", callback = function() self:onClose() end } },
+        izquierda = not self.sin_cerrar and { { icono = "chevron.left", callback = function() self:onClose() end } } or nil,
     }
     local filas = VerticalGroup:new{ align = "left", barra }
     self.filas_menu = {}

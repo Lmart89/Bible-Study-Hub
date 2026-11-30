@@ -1,14 +1,5 @@
 # Instalación
 
-Bible Study Hub se instala como **una copia aparte de KOReader** con la app dentro. KOReader, si ya está instalado
-en el Kindle, sigue funcionando por separado.
-
-Requisitos comunes:
-
-- Kindle con jailbreak (como para instalar KOReader).
-- Una copia **limpia** de KOReader en la versión indicada para tu modelo (abajo).
-- Al menos un módulo de Biblia en formato `.ebb` (ver [MODULOS.md](MODULOS.md)).
-
 > Las rutas `D:\` de esta guía son la unidad del Kindle conectado por USB en Windows; en el Kindle corresponden a
 > `/mnt/us/`.
 
@@ -16,38 +7,56 @@ Requisitos comunes:
 
 ## Kindle Paperwhite 3 y Kindle táctiles
 
-Base: **KOReader v2025.10**, paquete `koreader-kindlepw2-v2025.10.zip`
-(<https://github.com/koreader/koreader/releases/tag/v2025.10>).
+Desde la 2.0, la app **no trae su propia copia de KOReader** ni modifica sus archivos: usa la que ya está
+instalada en el Kindle. La carpeta
+de la app ocupa unos 0,5 MB más tus módulos.
 
-### 1. Preparar la carpeta en el PC
+### Requisitos indispensables
 
-1. Descomprime el paquete de KOReader. Obtienes una carpeta `koreader/`.
-2. Cámbiale el nombre a `biblestudyhub/`.
-3. Copia **encima** el contenido de `kindle-pw3/biblestudyhub/` de este repositorio, aceptando reemplazar archivos:
-   - `app/` (nueva)
-   - `biblestudyhub.sh` (nuevo)
-   - `reader.lua`, `frontend/ui/screensaver.lua`, `frontend/ui/widget/pathchooser.lua` (reemplazan los originales)
-4. Opcional, para que pese menos: borra `plugins/*` (la app no carga plugins; deja la carpeta `plugins` vacía),
-   `ota/`, `koreader.sh` y las traducciones de `l10n/` que no uses (deja `es`).
-5. Pon tus módulos en `biblestudyhub/app/data/`:
+1. **Kindle con jailbreak** (como para instalar KOReader). Probado en un Paperwhite 3 con firmware 5.16.2.
+2. **KOReader instalado y funcionando** en `D:\koreader` (paquete `koreader-kindlepw2`). Probado con **v2025.10**
+   (<https://github.com/koreader/koreader/releases/tag/v2025.10>). También sirve en otra carpeta de la raíz o de
+   `extensions\`. Con otra versión de KOReader la app se abre igual y avisa una vez.
+3. **Al menos un módulo de Biblia** en formato `.ebb` (ver [MODULOS.md](MODULOS.md)). Sin él la app se abre y el
+   menú ☰ lleva a *Ajustes avanzados → Administrar módulos* para elegir o importar los módulos.
 
-   ```
-   app/data/biblias/       *.ebb
-   app/data/comentarios/   *.ebc
-   app/data/diccionarios/  *.ebd
-   ```
+No hace falta KUAL: la biblioteca del Kindle abre el lanzador directamente.
 
-### 2. Copiar al Kindle
+### Copiar al Kindle
 
-| Desde el PC | Hasta el Kindle |
+| Desde el repositorio | Hasta el Kindle |
 |---|---|
-| `biblestudyhub/` | `D:\biblestudyhub` |
+| `kindle-pw3/bsh-pw3/` | `D:\bsh-pw3` |
 | `kindle-pw3/documents/BibleStudyHub.sh` | `D:\documents\BibleStudyHub.sh` |
+| tus módulos | `D:\bsh-pw3\app\data\biblias`, `comentarios`, `diccionarios` |
+
+```
+bsh-pw3/app/data/biblias/       *.ebb
+bsh-pw3/app/data/comentarios/   *.ebc
+bsh-pw3/app/data/diccionarios/  *.ebd
+```
 
 Desconecta el Kindle y toca **Bible Study Hub** en la biblioteca.
 
-La primera vez, la app trae desde `/mnt/us/koreader` (si existe) los ajustes de lectura y la base de notas y
-favoritos. Después cada carpeta guarda los suyos.
+El lanzador apunta a `/mnt/us/bsh-pw3/bsh.sh`. Si pones la app en otra carpeta, cambia la última línea de
+`BibleStudyHub.sh`.
+
+### Qué hace al abrirse
+
+1. `bsh.sh` busca KOReader (`/mnt/us/koreader`, luego las demás carpetas de la raíz y de `extensions/`). Solo vale
+   un KOReader sin modificar. Si no encuentra ninguno, lo dice en la pantalla y vuelve a la biblioteca.
+2. La primera vez copia los ajustes, favoritos y respaldos de notas de una instalación anterior de Bible Study Hub
+   con copia propia de KOReader (`/mnt/us/biblestudyhub`) o, si no la hay, los ajustes de KOReader. Nunca
+   sobrescribe los que ya tenga la app.
+3. Abre la app con el LuaJIT de KOReader. Los ajustes de la app quedan en `bsh-pw3/settings` y
+   `bsh-pw3/settings.reader.lua`; los de KOReader no se tocan.
+
+### Venir de la 1.x (con copia propia de KOReader)
+
+Si tenías `D:\biblestudyhub` (1.x), instala la 2.0 al lado y ábrela: trae tus ajustes y favoritos.
+Luego mueve tus módulos de `D:\biblestudyhub\app\data` a `D:\bsh-pw3\app\data` (o elige esa carpeta en
+*Ajustes avanzados → Administrar módulos → Elegir otra carpeta…*). Cuando todo funcione, borra `D:\biblestudyhub`
+y su lanzador viejo; si la carpeta de módulos elegida ya no existe, la app vuelve a usar `bsh-pw3/app/data`.
 
 ---
 
@@ -111,6 +120,7 @@ Abre KUAL: **BSH - K3 → Start BSH - K3**.
   guarda la versión actual en `app.anterior` y se reinicia. *Volver a la versión anterior* deshace el cambio.
   Un paquete de una versión no se instala en la otra.
 - **Por USB:** copia el contenido de `app/` del repositorio sobre la `app/` del Kindle, **sin tocar `app/data`**.
+  En el Paperwhite, el lanzador `bsh.sh` no se actualiza por Wi-Fi: si cambia, cópialo por USB.
 
 ## Importar módulos por Wi-Fi
 
@@ -120,6 +130,9 @@ para archivos ya copiados a `documents`). La app comprueba la marca del formato 
 ## Si no abre
 
 - `<carpeta de la app>/crash.log`: mensajes de KOReader y de la app.
+- Paperwhite: `D:\bsh-pw3\arranque.log` dice dónde encontró KOReader y cómo terminó la app (con las últimas líneas
+  de `crash.log` si terminó por un error). En la pantalla, «Bible Study Hub necesita KOReader» significa que no
+  encontró un KOReader que sirva, y «Bible Study Hub se cerró por un error», que la app se detuvo por un error.
 - Kindle 3: `D:\bsh-k3\arranque.log` registra cada etapa del script de arranque. Si no existe, KUAL no encontró
   `D:\bsh-k3\koreader.sh`. Si termina en «lanzando reader.lua», el problema está en la app (ver `crash.log`).
 - Sin módulos de Biblia en `app/data/biblias`, la app no tiene qué mostrar.

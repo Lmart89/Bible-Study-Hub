@@ -4,9 +4,53 @@ Bible Study Hub es una app independiente construida **sobre el núcleo de KORead
 controladores de pantalla, entrada, Wi-Fi y energía). No usa el gestor de archivos ni el lector de KOReader, y no
 carga plugins.
 
-## Archivos de KOReader que cambian
+## Paperwhite 3: sobre el KOReader instalado (desde la 2.0)
 
-Todo lo demás de la base de KOReader queda intacto.
+La app es solo su carpeta (`/mnt/us/bsh-pw3`: `app/` y el lanzador `bsh.sh`) y usa la copia de KOReader que ya está
+en el Kindle. **No se modifica ningún archivo de KOReader**: lo que antes se cambiaba en archivos ahora se hace en
+memoria al arrancar.
+
+### Lanzador: `bsh.sh`
+
+El `koreader.sh` de KOReader adaptado:
+
+- Busca KOReader: `BSH_KOREADER` (si se exporta), `/mnt/us/koreader`, `/mnt/us/*/` y `/mnt/us/extensions/*/`. Vale
+  una carpeta con `luajit`, `setupkoenv.lua`, `libkohelper.sh` y un `reader.lua` sin modificar (con
+  «-- Get which file to start with» o «-- Start app», y sin `bsh_`).
+- Exporta `KOREADER_DIR` (la de KOReader), `BSH_DIR` y `KO_HOME` (la de la app: KOReader guarda allí
+  `settings.reader.lua` y `settings/`), `BSH_APP=bsh_pw3_app` y `BSH_BASE=bsh_pw3_base`.
+- Hace lo mismo que `koreader.sh` con el sistema del Kindle (pillow, cvm, volumd, contraseña, framework…), salvo las
+  actualizaciones de KOReader, que son cosa de KOReader.
+- Entra en la carpeta de KOReader (sus fuentes, iconos y librerías usan rutas relativas) y repite
+  `./luajit $BSH_DIR/app/bsh_arranque.lua` mientras salga con el código 85 (reiniciar tras una actualización).
+- Escribe `arranque.log` y `crash.log` en la carpeta de la app y, si no encuentra KOReader o la app termina por un
+  error, lo dice en la pantalla con `eips`.
+
+### Arranque: `app/bsh_arranque.lua`
+
+- **`reader.lua`**: lee el de KOReader y cambia en memoria todo lo que va desde la primera de
+  `if not Device:isStartupScriptUpToDate()`, `-- Start app` o `-- Get which file to start with` hasta `-- Exit` por:
+
+  ```lua
+  package.path = os.getenv("BSH_DIR") .. "/app/?.lua;" .. package.path
+  require("bsh_pw3_app"):abrir()
+  local exit_code = UIManager:run()
+  ```
+
+  Así vale para la versión de KOReader que tenga el usuario. La comprobación de `koreader.sh` se salta porque, con
+  otro lanzador, las versiones recientes avisarían siempre de que «KOReader's startup script has been updated».
+- **`ui/screensaver` y `ui/widget/pathchooser`**: se cargan desde los archivos de KOReader añadiendo
+  `or require("bsh_pw3_base")` a la búsqueda de `self.ui` (sin gestor de archivos quedaba en `nil` y fallaban).
+- **`datastorage`**: solo crea `settings` y `cache` en la carpeta de datos (la de la app). Las demás (`clipboard`,
+  `data`, `ota`, `plugins`, `screenshots`, `styletweaks`) son del lector de KOReader.
+
+La app usa `BSH_DIR` para sus rutas (`bsh_pw3_app.path`, `bsh_actualizar.base`, `bsh_migracion`); sin él, se
+comporta como en las 1.x con copia propia (carpeta de trabajo = carpeta de la app).
+
+## Kindle 3: copia propia de KOReader legacy
+
+En el Kindle 3 la app sigue en su propia copia de KOReader legacy v2026.07.1, con estos archivos cambiados. Todo lo
+demás de la base de KOReader queda intacto.
 
 ### `reader.lua`
 
@@ -14,7 +58,7 @@ Al final del arranque, en lugar de abrir el gestor de archivos o el último libr
 
 ```lua
 package.path = "app/?.lua;" .. package.path
-require("bsh_pw3_app"):abrir()      -- Kindle 3: require("bsh_k3_app")
+require("bsh_k3_app"):abrir()
 local exit_code = UIManager:run()
 ```
 
@@ -25,19 +69,15 @@ y el selector de carpetas fallaban. Ahora usan la base de la app como último re
 
 ```lua
 self.ui = require("apps/reader/readerui").instance or require("apps/filemanager/filemanager").instance
-    or require("bsh_pw3_base")      -- Kindle 3: require("bsh_k3_base")
+    or require("bsh_k3_base")
 ```
 
-### Lanzador
+### Lanzador: `koreader.sh`
 
-- **PW3: `biblestudyhub.sh`** — el `koreader.sh` de KOReader con `KOREADER_DIR=/mnt/us/biblestudyhub`, su propia
-  copia en `/var/tmp`, textos de arranque propios y, la primera vez, la copia de ajustes y notas desde
-  `/mnt/us/koreader`. `documents/BibleStudyHub.sh` es el *scriptlet* que la biblioteca muestra con icono y llama a
-  `biblestudyhub.sh --kual --asap`.
-- **K3: `koreader.sh`** — el de KOReader legacy, que fuera de `/var/tmp` siempre usa su propia carpeta (el Kindle puede
-  traer `KOREADER_DIR=/mnt/us/koreader` exportado), registra cada etapa en `arranque.log`, trae los datos de una
-  instalación anterior la primera vez y avisa a la biblioteca tras exportar libros. Solo ASCII: el `sh` del Kindle 3
-  es antiguo. KUAL lo llama desde `extensions/bsh_k3/menu.json`.
+El de KOReader legacy, que fuera de `/var/tmp` siempre usa su propia carpeta (el Kindle puede traer
+`KOREADER_DIR=/mnt/us/koreader` exportado), registra cada etapa en `arranque.log`, trae los datos de una instalación
+anterior la primera vez y avisa a la biblioteca tras exportar libros. Solo ASCII: el `sh` del Kindle 3 es antiguo.
+KUAL lo llama desde `extensions/bsh_k3/menu.json`.
 
 ## Módulos Lua de `app/`
 
@@ -69,7 +109,7 @@ self.ui = require("apps/reader/readerui").instance or require("apps/filemanager/
 
 ### Capa del Paperwhite 3 (táctil)
 
-`bsh_pw3_app` (arranque, reposo, eventos), `bsh_pw3_base` (sustituto de `self.ui`), `bsh_lector` (lector con
+`bsh_arranque` (arranque sobre el KOReader instalado), `bsh_pw3_app` (arranque, reposo, eventos), `bsh_pw3_base` (sustituto de `self.ui`), `bsh_lector` (lector con
 gestos y panel lateral), `bsh_selector` (selector de referencia: libro → capítulo → versículo).
 
 ### Capa del Kindle 3 (teclado)

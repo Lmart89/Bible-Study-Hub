@@ -37,6 +37,7 @@ local RightContainer = require("ui/widget/container/rightcontainer")
 local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
 local ScrollHtmlWidget = require("ui/widget/scrollhtmlwidget")
 local Size = require("ui/size")
+local TextBoxWidget = require("ui/widget/textboxwidget")
 local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
@@ -151,7 +152,8 @@ function Pantalla:init()
     if self.ruta_db then
         db, err = DB.abrir(self.ruta_db)
     else
-        err = "No hay ninguna Biblia .ebb válida en esta carpeta. Cámbiala con el engranaje."
+        err = "No hay ninguna Biblia .ebb válida en esta carpeta. Toca ☰ (arriba a la izquierda) → "
+            .. "Ajustes avanzados → Administrar módulos para elegir otra carpeta o importar módulos."
     end
     if not db then
         self.html = "<h2>No se pudo abrir la Biblia</h2><p>" .. escapar(self.ruta_db or Conf.carpetaModulos(self.plugin_path))
@@ -476,7 +478,7 @@ function Pantalla:buildLayout()
         },
     }
 
-    if self.panel_abierto and self.db then
+    if self.panel_abierto then
         self[1] = self:capaPanel(base, screen_w, screen_h)
     else
         self[1] = base
@@ -493,8 +495,8 @@ function Pantalla:capaPanel(base, screen_w, screen_h)
     local interior = marco - 3 * Screen:scaleBySize(6)
     if self.panel_desplazable then self.panel_desplazado = self.panel_desplazable:getScrolledOffset() end
     local c = self.conteo
-    local ref = string.format("%s %d", Libros.nombre(self.libro), self.cap)
-    if self.verso_sel then ref = ref .. ":" .. self.verso_sel end
+    local ref = self.db and string.format("%s %d", Libros.nombre(self.libro), self.cap) or ""
+    if self.db and self.verso_sel then ref = ref .. ":" .. self.verso_sel end
 
     local function linea()
         return LineWidget:new{ dimen = Geom:new{ w = interior, h = Size.line.medium }, background = Blitbuffer.COLOR_GRAY }
@@ -507,10 +509,24 @@ function Pantalla:capaPanel(base, screen_w, screen_h)
             end }
     end
     local function conIcono(icono, texto) return ICONOS[icono] .. "   " .. texto end
+    local contenido
+    if not self.db then
+        -- sin Biblia: solo lo que sirve para elegir la carpeta de módulos (y salir)
+        contenido = VerticalGroup:new{
+            align = "left",
+            FrameContainer:new{
+                padding = Size.padding.large, bordersize = 0,
+                TextBoxWidget:new{ text = "No hay ninguna Biblia. Elige la carpeta de módulos en Ajustes avanzados → "
+                    .. "Administrar módulos, o importa los módulos por Wi-Fi.",
+                    face = Font:getFace("x_smallinfofont"), fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+                    width = interior - 2 * Size.padding.large },
+            },
+        }
+    else
     local en_favoritos = self.usuario and self.verso_sel and self.modo == "capitulo"
         and self.usuario:contar(self.libro, self.cap, self.verso_sel) > 0
 
-    local contenido = VerticalGroup:new{
+    contenido = VerticalGroup:new{
         align = "left",
         FrameContainer:new{
             padding = Size.padding.large, bordersize = 0,
@@ -559,6 +575,7 @@ function Pantalla:capaPanel(base, screen_w, screen_h)
     -- el CenterContainer de los ajustes necesita el alto de su contenido
     local ajustes = contenido[#contenido]
     ajustes.dimen.h = ajustes[1]:getSize().h + Size.padding.large
+    end
     -- lo que abría el engranaje de la barra
     contenido[#contenido + 1] = linea()
     contenido[#contenido + 1] = fila("engranaje", "Ajustes avanzados", nil, function() self:abrirConfig() end)
@@ -730,7 +747,14 @@ end
 
 --- Panel lateral: cuenta las entradas de cada módulo para el versículo resaltado (o el capítulo).
 function Pantalla:abrirPanel()
-    if not self.db then return end
+    -- sin Biblia el panel se abre igual, solo con Ajustes avanzados y Salir: es donde se elige la
+    -- carpeta de módulos (antes no se abría y no había forma de llegar a los ajustes)
+    if not self.db then
+        self.conteo = nil
+        self.panel_abierto = true
+        self:refresh(true)
+        return
+    end
     local verso = self.modo == "capitulo" and self.verso_sel or nil
     local inicio = time.now()
     local modulos = self:conteoModulos(verso)

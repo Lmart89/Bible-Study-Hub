@@ -37,6 +37,7 @@ local Acerca = InputContainer:extend{
     descripcion = "Estudio bíblico sin conexión para lectores de tinta electrónica con KOReader.",
     sin_cerrar = false, -- sin la ✕ de la esquina
     github = nil,      -- dirección del repositorio (por defecto, Conf.GITHUB); sin ella no se muestra
+    logo = nil,        -- ruta del logo (por defecto, iconos/logo.svg de la app)
 }
 
 function Acerca:init()
@@ -54,7 +55,7 @@ function Acerca:init()
     local logo = Screen:scaleBySize(130)
     local contenido = VerticalGroup:new{
         align = "center",
-        IconWidget:new{ file = self.plugin_path .. "/iconos/logo.svg", width = logo, height = logo },
+        IconWidget:new{ file = self.logo or (self.plugin_path .. "/iconos/logo.svg"), width = logo, height = logo },
         VerticalSpan:new{ width = Screen:scaleBySize(12) },
         TextWidget:new{ text = self.nombre, face = Font:getFace("tfont", 28), bold = true },
         VerticalSpan:new{ width = Screen:scaleBySize(4) },

@@ -5,9 +5,12 @@
 # Otherwise, the vfat+fuse mess means an OTA update will break the script on exit,
 # and potentially leave the user in a broken state, with the WM still paused...
 if [ "$(dirname "${0}")" != "/var/tmp" ]; then
-    cp -pf "${0}" /var/tmp/biblestudyhub.sh
-    chmod 777 /var/tmp/biblestudyhub.sh
-    exec /var/tmp/biblestudyhub.sh "$@"
+    # la carpeta de la app (la que tiene app/), antes de saltar a la copia de /var/tmp
+    BSH_DIR="$(cd "$(dirname "${0}")" && pwd)"
+    export BSH_DIR
+    cp -pf "${0}" /var/tmp/bsh-pw3.sh
+    chmod 777 /var/tmp/bsh-pw3.sh
+    exec /var/tmp/bsh-pw3.sh "$@"
 fi
 
 export LC_ALL="en_US.UTF-8"
@@ -17,8 +20,62 @@ PROC_FIVEWAY="/proc/fiveway"
 [ -e "${PROC_KEYPAD}" ] && echo unlock >"${PROC_KEYPAD}"
 [ -e "${PROC_FIVEWAY}" ] && echo unlock >"${PROC_FIVEWAY}"
 
-# KOReader's working directory
-export KOREADER_DIR="/mnt/us/biblestudyhub"
+# --- Bible Study Hub 2: sobre el KOReader instalado -------------------------------------------
+# Desde la 2.0 la app no trae KOReader: usa el que está instalado en el Kindle (sus widgets, fuentes
+# y librerías) sin modificar ninguno de sus archivos.
+# Se busca primero en /mnt/us/koreader y luego en las demás carpetas de la raíz y de extensions/.
+# Vale una copia de KOReader con su reader.lua sin cambiar (que tenga «-- Get which file to start
+# with»: bsh_arranque cambia al vuelo solo su final). BSH_KOREADER fuerza otra carpeta.
+BSH_DIR="${BSH_DIR:-/mnt/us/bsh-pw3}"
+export BSH_DIR
+export BSH_APP="bsh_pw3_app"
+export BSH_BASE="bsh_pw3_base"
+ARRANQUE_LOG="${BSH_DIR}/arranque.log"
+echo "$(date) arranque: app en ${BSH_DIR}" >"${ARRANQUE_LOG}"
+
+# Es una copia de KOReader que sirve: tiene luajit, setupkoenv, libkohelper y un reader.lua sin
+# modificar (con una de las marcas que bsh_arranque reconoce y sin «bsh_», que sería la copia
+# completa de una app BSH).
+es_koreader() {
+    [ -n "${1}" ] && [ "${1}" != "${BSH_DIR}" ] \
+        && [ -f "${1}/luajit" ] && [ -f "${1}/reader.lua" ] && [ -f "${1}/setupkoenv.lua" ] \
+        && [ -f "${1}/libkohelper.sh" ] \
+        && grep -q -e "Get which file to start with" -e "^-- Start app" "${1}/reader.lua" 2>/dev/null \
+        && ! grep -q "bsh_" "${1}/reader.lua" 2>/dev/null
+}
+
+# Avisa en la pantalla del Kindle (antes de volver a la biblioteca): 4 líneas como mucho
+avisar() {
+    eips -c >/dev/null 2>&1
+    fila=10
+    for texto in "$@"; do
+        eips 2 ${fila} "${texto}" >/dev/null 2>&1
+        fila=$((fila + 2))
+    done
+    sleep 8
+}
+
+KOREADER_DIR=""
+for candidata in "${BSH_KOREADER}" /mnt/us/koreader /mnt/us/*/ /mnt/us/extensions/*/; do
+    candidata="${candidata%/}"
+    if es_koreader "${candidata}"; then
+        KOREADER_DIR="${candidata}"
+        break
+    fi
+done
+
+if [ -z "${KOREADER_DIR}" ]; then
+    echo "$(date) arranque: no se encontró KOReader" >>"${ARRANQUE_LOG}"
+    avisar "Bible Study Hub necesita KOReader." "No se encontró en /mnt/us/koreader." \
+        "Instala KOReader para Kindle y vuelve" "a abrir Bible Study Hub."
+    rm -f /var/tmp/bsh-pw3.sh
+    exit 1
+fi
+echo "$(date) arranque: KOReader en ${KOREADER_DIR}" >>"${ARRANQUE_LOG}"
+
+# KOReader's working directory (el de KOReader; los ajustes de la app van en KO_HOME = BSH_DIR)
+export KOREADER_DIR
+export KO_HOME="${BSH_DIR}"
 
 # NOTE: Same vfat+fuse shenanigans needed for FBInk, before we source libko...
 cp -pf "${KOREADER_DIR}/fbink" /var/tmp/fbink
@@ -115,79 +172,36 @@ fi
 # we're always starting from our working directory
 cd "${KOREADER_DIR}" || exit
 
-# Primera vez: trae los ajustes y las notas de la app desde KOReader
-ORIGEN_KO="/mnt/us/koreader"
-mkdir -p settings
-if [ ! -f settings.reader.lua ] && [ -f "${ORIGEN_KO}/settings.reader.lua" ]; then
-    cp -f "${ORIGEN_KO}/settings.reader.lua" settings.reader.lua
-fi
-for archivo in bsh_usuario.sqlite bsh.conf pruebabiblia_usuario.sqlite pruebabiblia.conf; do
-    if [ ! -f "settings/${archivo}" ] && [ -f "${ORIGEN_KO}/settings/${archivo}" ]; then
-        cp -f "${ORIGEN_KO}/settings/${archivo}" "settings/${archivo}"
+# Primera vez: trae los ajustes, favoritos y respaldos de la copia completa de Bible Study Hub (si
+# está) o, si no, de KOReader. Nunca sobrescribe los que ya tenga la app.
+mkdir -p "${BSH_DIR}/settings"
+for ORIGEN in /mnt/us/biblestudyhub "${KOREADER_DIR}"; do
+    if [ ! -f "${BSH_DIR}/settings.reader.lua" ] && [ -f "${ORIGEN}/settings.reader.lua" ]; then
+        cp -f "${ORIGEN}/settings.reader.lua" "${BSH_DIR}/settings.reader.lua"
+    fi
+    for archivo in bsh_usuario.sqlite bsh.conf; do
+        if [ ! -f "${BSH_DIR}/settings/${archivo}" ] && [ -f "${ORIGEN}/settings/${archivo}" ]; then
+            cp -f "${ORIGEN}/settings/${archivo}" "${BSH_DIR}/settings/${archivo}"
+        fi
+    done
+    # los nombres de antes de la 1.8 solo si no hay los nuevos (bsh_migracion los pasa al abrir)
+    if [ ! -f "${BSH_DIR}/settings/bsh_usuario.sqlite" ] && [ ! -f "${BSH_DIR}/settings/pruebabiblia_usuario.sqlite" ] \
+        && [ -f "${ORIGEN}/settings/pruebabiblia_usuario.sqlite" ]; then
+        cp -f "${ORIGEN}/settings/pruebabiblia_usuario.sqlite" "${BSH_DIR}/settings/"
+    fi
+    if [ ! -f "${BSH_DIR}/settings/bsh.conf" ] && [ ! -f "${BSH_DIR}/settings/pruebabiblia.conf" ] \
+        && [ -f "${ORIGEN}/settings/pruebabiblia.conf" ]; then
+        cp -f "${ORIGEN}/settings/pruebabiblia.conf" "${BSH_DIR}/settings/"
     fi
 done
 
-# Handle pending OTA update
-ko_update_check() {
-    NEWUPDATE="${KOREADER_DIR}/ota/koreader.updated.tar"
-    INSTALLED="${KOREADER_DIR}/ota/koreader.installed.tar"
-    if [ -f "${NEWUPDATE}" ]; then
-        logmsg "Updating KOReader . . ."
-        # Let our checkpoint script handle the detailed visual feedback...
-        eips_print_bottom_centered "Updating KOReader" 3
-        # Setup the FBInk daemon
-        export FBINK_NAMED_PIPE="/tmp/koreader.fbink"
-        rm -f "${FBINK_NAMED_PIPE}"
-        FBINK_PID="$(/var/tmp/fbink --daemon 1 %KOREADER% -q -y -6 -P 0)"
-        # NOTE: See frontend/ui/otamanager.lua for a few more details on how we squeeze a percentage out of tar's checkpoint feature
-        # NOTE: %B should always be 512 in our case, so let stat do part of the maths for us instead of using %s ;).
-        FILESIZE="$(stat -c %b "${NEWUPDATE}")"
-        BLOCKS="$((FILESIZE / 20))"
-        export CPOINTS="$((BLOCKS / 100))"
-        # NOTE: To avoid blowing up when tar truncates itself during an update, copy our GNU tar binary to the system's tmpfs,
-        #       and run that one (c.f., #4602)...
-        #       This is most likely a side-effect of the weird fuse overlay being used for /mnt/us (vs. the real vfat on /mnt/base-us),
-        #       which we cannot use because it's been mounted noexec for a few years now...
-        cp -pf "${KOREADER_DIR}/tar" /var/tmp/gnutar
-        # shellcheck disable=SC2016
-        /var/tmp/gnutar --no-same-permissions --no-same-owner --checkpoint="${CPOINTS}" --checkpoint-action=exec='printf "%s" $((TAR_CHECKPOINT / CPOINTS)) > ${FBINK_NAMED_PIPE}' -C "/mnt/us" -xf "${NEWUPDATE}"
-        fail=$?
-        kill -TERM "${FBINK_PID}"
-        # And remove our temporary tar binary...
-        rm -f /var/tmp/gnutar
-        # Cleanup behind us...
-        if [ "${fail}" -eq 0 ]; then
-            mv "${NEWUPDATE}" "${INSTALLED}"
-            logmsg "Update successful :)"
-            eips_print_bottom_centered "Update successful :)" 2
-            eips_print_bottom_centered "KOReader will start momentarily . . ." 1
-            # NOTE: Because, yep, that'll probably happen, as there's a high probability sh will throw a bogus syntax error,
-            #       probably for the same fuse-related reasons as tar...
-            # NOTE: Even if it doesn't necessarily leave the device in an unusable state,
-            #       always recommend a hard-reboot to flush stale ghost copies...
-            eips_print_bottom_centered "If it doesn't, you'll want to force a hard reboot" 0
-        else
-            # Huh ho...
-            logmsg "Update failed :( (${fail})"
-            eips_print_bottom_centered "Update failed :(" 2
-            eips_print_bottom_centered "KOReader may fail to function properly" 1
-        fi
-        rm -f "${NEWUPDATE}" # always purge newupdate to prevent update loops
-        unset CPOINTS FBINK_NAMED_PIPE
-        unset BLOCKS FILESIZE FBINK_PID
-        # Ensure everything is flushed to disk before we restart. This *will* stall for a while on slow storage!
-        sync
-    fi
-}
-# NOTE: Keep doing an initial update check, in addition to one during the restart loop, so we can pickup potential updates of this very script...
-ko_update_check
-# If an update happened, and was successful, reexec
-if [ -n "${fail}" ] && [ "${fail}" -eq 0 ]; then
-    # By now, we know we're in the right directory, and our script name is pretty much set in stone, so we can forgo using $0
-    # NOTE: REEXEC_FLAGS *needs* to be unquoted: we *want* word splitting here ;).
-    # shellcheck disable=SC2086
-    exec ./koreader.sh ${REEXEC_FLAGS} "${@}"
-fi
+# Las carpetas que KOReader crea en su carpeta de datos y la app no usa (las compilaciones de prueba
+# de la 2.0 las dejaban): se quitan solo si están vacías. bsh_arranque ya no las crea.
+for vacia in clipboard data/dict data/tessdata data ota plugins screenshots styletweaks; do
+    rmdir "${BSH_DIR}/${vacia}" 2>/dev/null
+done
+
+# (las actualizaciones de KOReader las hace KOReader: la app no toca su carpeta)
 
 # export dict directory
 export STARDICT_DATA_DIR="data/dict"
@@ -321,25 +335,30 @@ if [ "${FROM_KUAL}" = "yes" ]; then
     eips_print_bottom_centered "Bible Study Hub . . ." 1
 fi
 
-# we keep at most 500KB worth of crash log
-if [ -e crash.log ]; then
-    tail -c 500000 crash.log >crash.log.new
-    mv -f crash.log.new crash.log
+# we keep at most 500KB worth of crash log (el de la app, en su carpeta)
+CRASH_LOG="${BSH_DIR}/crash.log"
+if [ -e "${CRASH_LOG}" ]; then
+    tail -c 500000 "${CRASH_LOG}" >"${CRASH_LOG}.new"
+    mv -f "${CRASH_LOG}.new" "${CRASH_LOG}"
 fi
 
 RETURN_VALUE=85
 while [ "${RETURN_VALUE}" -eq 85 ]; do
-    # Do an update check now, so we can actually update KOReader via the "Restart KOReader" menu entry ;).
-    ko_update_check
-
-    ./reader.lua "$@" >>crash.log 2>&1
+    # con el luajit de KOReader, desde su carpeta; 85 = reiniciar (tras una actualización por Wi-Fi)
+    ./luajit "${BSH_DIR}/app/bsh_arranque.lua" "$@" >>"${CRASH_LOG}" 2>&1
     RETURN_VALUE=$?
+    echo "$(date) arranque: la app terminó con ${RETURN_VALUE}" >>"${ARRANQUE_LOG}"
 done
 
 # clean up our own process tree in case the reader crashed (if needed, to avoid flooding KUAL's log)
-if pidof reader.lua >/dev/null 2>&1; then
-    logmsg "Sending a SIGTERM to stray KOreader processes . . ."
-    killall -TERM reader.lua
+# (la app corre como «luajit … bsh_arranque.lua»: no hay un reader.lua suelto que cerrar)
+
+# Si la app se cerró por un error (no al salir con normalidad), se dice en la pantalla dónde mirar
+if [ "${RETURN_VALUE}" -ne 0 ]; then
+    echo "$(date) arranque: error ${RETURN_VALUE}; últimas líneas de crash.log:" >>"${ARRANQUE_LOG}"
+    tail -n 15 "${CRASH_LOG}" >>"${ARRANQUE_LOG}" 2>/dev/null
+    avisar "Bible Study Hub se cerró por un error." "Detalles en ${BSH_DIR}/crash.log" \
+        "y en arranque.log de la misma carpeta."
 fi
 
 # Resume volumd, if need be
@@ -426,6 +445,6 @@ if [ "${PASSCODE_DISABLED}" = "yes" ]; then
 fi
 
 # Wipe the clones on exit
-rm -f /var/tmp/biblestudyhub.sh /var/tmp/fbink
+rm -f /var/tmp/bsh-pw3.sh /var/tmp/fbink
 
 exit ${RETURN_VALUE}

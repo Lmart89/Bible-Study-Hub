@@ -5,6 +5,7 @@ no en la de KOReader. Lo usan las pantallas de «Ajustes avanzados» (bsh_ajuste
 
     Dispositivo.iniciar()      al abrir la app: aplica el contraste y arranca el reloj de reposo
     Dispositivo.alDespertar()  desde onResume de la pantalla principal: cuenta de nuevo desde cero
+    Dispositivo.ocupado        función opcional de la app: mientras devuelva true no se duerme
 
 Contraste: MuPDF dibuja el HTML de la app (HtmlBoxWidget) con una gamma; mayor que 1 oscurece los
 grises del texto suavizado sin tocar el blanco ni el negro. Solo se activa en la app independiente,
@@ -142,6 +143,8 @@ revisar = function()
         return D.alDespertar()
     end
     local ahora = UIManager:getTime()
+    -- la app está ocupada (en el K3: música sonando): cuenta como si se acabara de tocar
+    if D.ocupado and D.ocupado() then reposo.ultimo = ahora end
     local resta = minutos * 60 - time.to_number(ahora - reposo.ultimo)
     if resta <= 0 then
         reposo.dormido = true -- no volver a pedirlo: en el Kindle, pedirlo otra vez lo despertaría

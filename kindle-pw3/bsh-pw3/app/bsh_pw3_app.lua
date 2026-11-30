@@ -9,8 +9,14 @@ biblestudyhub.sh la vuelve a abrir con los archivos nuevos.
 
 local UIManager = require("ui/uimanager")
 
+-- Desde la 2.0 (bsh_arranque, sobre el KOReader instalado): la app está en BSH_DIR y la carpeta
+-- de trabajo es la de KOReader, así que su ruta va completa. En las 1.x (copia propia), «app» relativa.
+local BSH_DIR = os.getenv("BSH_DIR")
+
 local App = {
-    path = "app",
+    path = BSH_DIR and (BSH_DIR .. "/app") or "app",
+    -- la versión de KOReader con la que se probó; con otra, la app avisa una vez
+    KOREADER_PROBADO = "v2025.10",
 }
 
 --- Pantalla de reposo, como la de Bible Study Hub for K3: el logo arriba al centro con «Bible Study
@@ -32,7 +38,27 @@ local REPOSO = {
 function App:configurarReposo()
     local lfs = require("libs/libkoreader-lfs")
     for clave, valor in pairs(REPOSO) do G_reader_settings:saveSetting(clave, valor) end
-    G_reader_settings:saveSetting("screensaver_dir", lfs.currentdir() .. "/" .. self.path .. "/suspension")
+    local app = self.path:sub(1, 1) == "/" and self.path or (lfs.currentdir() .. "/" .. self.path)
+    G_reader_settings:saveSetting("screensaver_dir", app .. "/suspension")
+end
+
+--- Si el KOReader instalado no es el probado, lo dice una vez por versión (y abre
+-- igual). Devuelve el texto del aviso o nil.
+function App.avisoVersion(actual, probado, ya_avisada)
+    if not actual or actual == "" or actual:sub(1, #probado) == probado or ya_avisada == actual then return nil end
+    return "Bible Study Hub se probó con KOReader " .. probado .. " y este Kindle tiene " .. actual
+        .. ".\n\nLa app se abre igual. Si algo no funciona bien, instala KOReader " .. probado .. "."
+end
+
+function App:comprobarKOReader()
+    if not BSH_DIR then return end
+    local ok, Version = pcall(require, "version")
+    local actual = ok and Version and Version.getCurrentRevision and Version:getCurrentRevision() or nil
+    local texto = App.avisoVersion(actual, self.KOREADER_PROBADO, G_reader_settings:readSetting("bsh_aviso_koreader"))
+    if not texto then return end
+    G_reader_settings:saveSetting("bsh_aviso_koreader", actual)
+    local InfoMessage = require("ui/widget/infomessage")
+    UIManager:show(InfoMessage:new{ text = texto })
 end
 
 function App:abrir()
@@ -59,6 +85,7 @@ function App:abrir()
                 dispositivo = Dispositivo,
             }
             UIManager:show(self.pantalla)
+            self:comprobarKOReader()
         end,
     })
 end

@@ -69,6 +69,7 @@ local Config = InputContainer:extend{
     al_cambiar_pantalla = nil, -- function(): el lector vuelve a dibujar el texto (contraste)
     vista = nil,         -- nil = la principal; "modulos", "red" o "pantalla"
     padre = nil,         -- en una vista: la pantalla principal (se pone al día al volver)
+    sin_cerrar = false,  -- sin la ✕ de la barra (Kindle 3: sin pantalla táctil no se puede tocar)
 }
 
 --- «1 Biblia · 9 comentarios · 1 diccionario»
@@ -96,13 +97,13 @@ function Config:construir()
             texto = TITULOS[self.vista],
             show_parent = self,
             izquierda = { { icono = "chevron.left", callback = function() self:onClose() end } },
-            derecha = { { icono = "close", callback = function() self:cerrarTodo() end } },
+            derecha = not self.sin_cerrar and { { icono = "close", callback = function() self:cerrarTodo() end } } or nil,
         }
     else
         barra = UI.barra{
             texto = "Ajustes avanzados",
             show_parent = self,
-            derecha = { { icono = "close", callback = function() self:onClose() end } },
+            derecha = not self.sin_cerrar and { { icono = "close", callback = function() self:onClose() end } } or nil,
         }
     end
     local filas = VerticalGroup:new{ align = "left", barra }
@@ -497,6 +498,8 @@ function Config:abrirAcerca()
     local ok, version = pcall(function() return require("version"):getCurrentRevision() end)
     if ok and version then datos[#datos + 1] = { "KOReader", version } end
     local o = { plugin_path = self.plugin_path, datos = datos }
+    -- la versión instalada (app/version.txt, la que ponen las actualizaciones), no la del plugin de antes
+    if self.actualizar and self.actualizar.version then o.version = "Versión " .. self.actualizar.version() end
     for k, v in pairs(self.acerca or {}) do o[k] = v end -- lo propio de cada app (Kindle 3)
     UIManager:show(Acerca:new(o))
 end

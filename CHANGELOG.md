@@ -1,5 +1,24 @@
 # Cambios
 
+## 2.0 (Paperwhite 3) — 2026-11-30
+
+**Bible Study Hub 2 cambia cómo funciona la app en el Paperwhite:** ya no hace falta una copia propia de KOReader
+ni modificar ningún archivo de KOReader. El Kindle 3 sigue en la 1.24.
+
+- **Sobre el KOReader instalado:** la app es solo su carpeta (`bsh-pw3`, unos 0,5 MB más los módulos) y funciona
+  con el KOReader ya instalado en el Kindle (`/mnt/us/koreader`). El lanzador `bsh.sh` busca KOReader y
+  `bsh_arranque` cambia su arranque solo en memoria. Los ajustes de la app van en su carpeta (`KO_HOME`) y KOReader
+  no se toca. La carpeta de la app no recibe las carpetas del lector de KOReader (`clipboard`, `ota`, `plugins`…).
+- **De la 1.x a la 2.0:** la primera vez trae los ajustes, favoritos y respaldos de la instalación anterior
+  (`/mnt/us/biblestudyhub`). Si la carpeta de módulos elegida ya no existe, usa `app/data`.
+- **Avisos claros:** si no encuentra KOReader, o si la app se cierra por un error, lo dice en la pantalla y lo deja
+  en `arranque.log`. Con otra versión de KOReader avisa una vez y abre.
+- **«Acerca de» con la versión real:** muestra la versión instalada (`app/version.txt`), no la «alfa 11» del plugin
+  de antes.
+- **El panel se abre sin Biblia:** con la carpeta de módulos vacía, el menú ☰ muestra Ajustes avanzados y Salir,
+  para elegir o importar los módulos.
+- README principal en inglés (`README.md`) y en español (`README.es.md`), con cómo funciona y los requisitos.
+
 ## 1.24 (Kindle 3) — 2026-11-28
 
 El Paperwhite 3 sigue en la 1.14.

@@ -1,0 +1,181 @@
+<p align="center">
+  <img src="logo.svg" alt="Bible Study Hub" width="140">
+</p>
+
+<h1 align="center">Bible Study Hub</h1>
+
+<p align="center">
+  Una app de estudio bíblico para lectores Kindle, construida sobre <a href="https://github.com/koreader/koreader">KOReader</a>.
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>Español</b>
+</p>
+
+---
+
+**Bible Study Hub (BSH)** es una app independiente para el Kindle. Se abre desde la biblioteca del Kindle (o desde
+KUAL) como una app propia, no como un plugin de KOReader, y usa el framework de KOReader (widgets, UIManager,
+controladores del dispositivo) como base. Incluye lector de la Biblia, comentarios, diccionarios, notas, favoritos,
+búsqueda, devocionales diarios y exportación de notas a libro Kindle (AZW3).
+
+## Versiones
+
+| Carpeta | Dispositivo | Cómo funciona | Versión |
+|---|---|---|---|
+| [`kindle-pw3/`](kindle-pw3/) | Kindle Paperwhite 3 y otros Kindle táctiles | Sobre el **KOReader ya instalado** en el Kindle (probada con **v2025.10**) | 2.0 |
+| [`kindle-k3/`](kindle-k3/) | Kindle 3 / Kindle Keyboard (teclado y D-Pad, sin pantalla táctil) | Con su propia copia de KOReader legacy **v2026.07.1** | 1.24 |
+
+Las dos comparten el mismo núcleo (`bsh_*.lua`); cada una tiene su capa propia (`bsh_pw3_*` táctil, `bsh_k3_*`
+teclado).
+
+## Cómo funciona (Paperwhite 3)
+
+Bible Study Hub 2 cambió cómo funciona la app: la versión del Paperwhite **no trae su propia copia de KOReader**
+ni modifica ningún archivo de KOReader. La carpeta de la app ocupa
+unos **0,5 MB** (más tus módulos de la Biblia), en lugar de los ~320 MB de una segunda copia de KOReader. Un solo
+KOReader en el Kindle sirve para KOReader y para Bible Study Hub.
+
+1. El lanzador `bsh.sh` busca KOReader: primero en `/mnt/us/koreader` y luego en las demás carpetas de la raíz del
+   Kindle y de `extensions/`. Solo acepta un KOReader sin modificar.
+2. Entra en la carpeta de KOReader y abre la app con el LuaJIT del propio KOReader (`app/bsh_arranque.lua`).
+3. `bsh_arranque` lee el `reader.lua` de KOReader y, **solo en memoria**, cambia su parte final: en lugar del gestor
+   de archivos abre Bible Study Hub. El protector de pantalla y el selector de carpetas reciben, también en memoria,
+   la línea de reserva que necesitan sin el gestor de archivos de KOReader.
+4. La app guarda sus ajustes en su propia carpeta (`/mnt/us/bsh-pw3/settings`, con `KO_HOME`).
+
+**No se modifica ningún archivo de KOReader.** KOReader sigue funcionando igual que antes, con sus ajustes, libros e
+historial, y se puede actualizar con normalidad. Las actualizaciones de la app por Wi-Fi solo reemplazan
+`bsh-pw3/app`.
+
+## Requisitos (Paperwhite 3)
+
+Son **indispensables**:
+
+1. **Un Kindle Paperwhite 3 con jailbreak** (u otro Kindle táctil que admita el paquete `kindlepw2` de KOReader).
+   Probado en un Paperwhite 3 con firmware 5.16.2.
+2. **KOReader para Kindle, instalado y funcionando** en `/mnt/us/koreader` (también sirve en otra carpeta de la raíz o
+   de `extensions/`). Probado con **KOReader v2025.10**. Con otra versión la app se abre igual y avisa una vez.
+3. **La carpeta de la app en `/mnt/us/bsh-pw3`** y el lanzador `BibleStudyHub.sh` en `/mnt/us/documents`. El
+   lanzador apunta a `/mnt/us/bsh-pw3/bsh.sh`; si usas otro nombre de carpeta, cambia su última línea.
+4. **Al menos un módulo de Biblia** (`.ebb`). Sin él la app se abre y su menú lateral te lleva a elegir o importar
+   los módulos. Ver [Módulos](#módulos).
+
+No hace falta: KUAL (la biblioteca del Kindle abre el lanzador directamente) ni conexión a Internet (solo para los
+devocionales y para descargar actualizaciones; las actualizaciones por Wi-Fi también funcionan con el hotspot del
+celular sin datos).
+
+## Instalación rápida (Paperwhite 3)
+
+Conecta el Kindle por USB (aparece como una unidad; `/mnt/us` es su raíz):
+
+| Desde este repositorio | Hasta el Kindle |
+|---|---|
+| `kindle-pw3/bsh-pw3/` | `/mnt/us/bsh-pw3/` |
+| `kindle-pw3/documents/BibleStudyHub.sh` | `/mnt/us/documents/BibleStudyHub.sh` |
+| tus módulos (`.ebb`, `.ebc`, `.ebd`) | `/mnt/us/bsh-pw3/app/data/biblias`, `comentarios`, `diccionarios` |
+
+Expulsa el Kindle y toca **Bible Study Hub** en la biblioteca. Pasos completos: [docs/INSTALACION.md](docs/INSTALACION.md).
+
+Si usabas Bible Study Hub 1.x, con su propia copia de KOReader (`/mnt/us/biblestudyhub`), la primera vez la
+app copia de allí tus ajustes, favoritos y respaldos de notas. Cuando todo funcione puedes borrar esa carpeta (antes
+mueve tus módulos, o elige su carpeta en *Ajustes avanzados → Administrar módulos*).
+
+La versión del **Kindle 3** se sigue instalando sobre su propia copia de KOReader legacy: ver
+[docs/INSTALACION.md](docs/INSTALACION.md#kindle-3-kindle-keyboard).
+
+## Si no abre
+
+La app escribe dos registros en su carpeta:
+
+- `arranque.log`: dónde encontró KOReader y cómo terminó la app.
+- `crash.log`: los mensajes de KOReader y de la app.
+
+En la pantalla, el Kindle dice **«Bible Study Hub necesita KOReader»** si no encontró un KOReader que sirva, y
+**«Bible Study Hub se cerró por un error»** si la app se detuvo por un error.
+
+## Funciones
+
+- **Lector de la Biblia** con formato, navegación por capítulos y versículos, y ajustes de letra, márgenes,
+  interlineado y alineación.
+- **Comentarios y diccionarios** consultables desde cada versículo, con vista previa flotante de las citas.
+- **Búsqueda** de texto completo (SQLite FTS5) con alcance (*Dónde*: testamentos, grupos de libros, libro actual o
+  libros elegidos) y modo (*Cómo*: todas las palabras, alguna, frase exacta, parcial o avanzada).
+- **Notas** en Markdown en la carpeta `BSH Notes`, libres o vinculadas a un versículo, con respaldos y papelera.
+- **Exportar notas a AZW3**, que la biblioteca del Kindle abre como un libro.
+- **Importar bosquejos de Word (.docx)** como notas (Kindle 3).
+- **Favoritos** y marcas de versículos.
+- **Devocional de hoy**: devocionales diarios desde feeds RSS o Atom, como «Leyendo la Biblia» de Coalición por el
+  Evangelio o Nuestro Pan Diario, con las citas enlazadas a la Biblia, fuentes editables y los días guardados para
+  leer sin conexión. El texto de cada devocional se descarga del sitio de su autor; no se incluye en este repositorio.
+- **Música** (Kindle 3): reproduce los MP3 de la carpeta `music/` del Kindle por sus parlantes y su salida de
+  auriculares, y sigue sonando mientras lees, con lista de canciones, repetir, aleatorio, apagado programado y teclas
+  en cualquier pantalla (Alt + Espacio, Alt + F, Alt + M y las de volumen).
+- **Radio por internet** (Kindle 3): emisoras cristianas sugeridas (BBN Radio en español e inglés y los canales de
+  Abiding Radio) con el audio del propio K3, desde el panel lateral, mientras se lee.
+- **Servidor Wi-Fi propio** (funciona sin Internet, también con el hotspot del celular) para recibir
+  actualizaciones de la app y módulos desde el navegador del PC o del celular.
+- **Ajustes avanzados**: red, módulos, contraste, modo nocturno, luz y tiempo de reposo.
+- **Pantalla de reposo** propia.
+
+## Módulos
+
+> [!IMPORTANT]
+> Este repositorio **no incluye Biblias, comentarios ni diccionarios**. Muchas traducciones y obras de referencia
+> (por ejemplo la Reina-Valera 1960) tienen derechos de autor. **Usa tus propios módulos**: solo los que hayas
+> adquirido o tengas permiso de usar. Bible Study Hub no se hace responsable del contenido que cada usuario
+> instale.
+
+La app usa un formato propio (SQLite con marca: `.ebb` Biblia, `.ebc` comentario, `.ebd` diccionario) y trae un
+conversor desde módulos de theWord. Ver [docs/MODULOS.md](docs/MODULOS.md).
+
+**Módulos de muestra (planeado):** queremos ofrecer, para probar la app, módulos de **dominio público**, como la
+Reina-Valera 1909 en español o la King James Version y la World English Bible en inglés, junto con obras clásicas
+libres de derechos (por ejemplo la concordancia de Strong o el diccionario de Easton). Se publicarán aparte, cuando
+se haya verificado la licencia de cada uno.
+
+## Estructura del repositorio
+
+```
+kindle-pw3/                    Paperwhite 3 (táctil): funciona sobre el KOReader instalado
+  bsh-pw3/                     → /mnt/us/bsh-pw3
+    app/                       la app: código Lua, iconos, pantalla de reposo; app/data para tus módulos
+    bsh.sh                     lanzador: busca KOReader y abre la app con él
+  documents/BibleStudyHub.sh   → /mnt/us/documents (icono en la biblioteca del Kindle)
+kindle-k3/                     Kindle 3 (teclado)
+  bsh-k3/                      → se copia encima de KOReader legacy v2026.07.1
+    app/  reader.lua  koreader.sh  frontend/...
+  extensions/bsh_k3/           entrada de KUAL
+herramientas/                  conversor de módulos de theWord (Python 3)
+docs/                          instalación, módulos, arquitectura
+```
+
+Cómo funciona el arranque y qué cambia en KOReader (en memoria en el PW3, en archivos en el K3):
+[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+
+## Apoya el proyecto
+
+Bible Study Hub es gratuito y lo seguirá siendo. Si te sirve, puedes ayudar así:
+
+- ⭐ **Dale una estrella** al repositorio para que más personas lo encuentren.
+- 🐞 **Reporta errores o propón ideas** en [Issues](https://github.com/Lmart89/Bible-Study-Hub/issues).
+- 🌎 **Ayuda a traducir** la app a tu idioma (próximamente).
+- 📣 **Compártelo** con tu iglesia, grupo de estudio o quien tenga un Kindle.
+<!--
+- ☕ **Invítame un café en Ko-fi** para apoyar el desarrollo: [ko-fi.com/USUARIO](https://ko-fi.com/USUARIO)
+-->
+
+## Licencia
+
+Bible Study Hub está construido sobre KOReader, que se distribuye bajo la **GNU Affero General Public License v3.0**.
+Este proyecto se publica bajo la misma licencia: ver [LICENSE](LICENSE). La versión del Kindle 3 incluye archivos de
+KOReader modificados; la del Paperwhite funciona sobre el KOReader que instala el usuario y cambia su arranque solo en
+memoria.
+
+KOReader © sus colaboradores — <https://github.com/koreader/koreader>.
+
+## Autor
+
+Creado por **Luis E. Martínez S.** ([@Lmart89](https://github.com/Lmart89)).
+
+Sugerencias y reportes de errores: [Issues](https://github.com/Lmart89/Bible-Study-Hub/issues).
