@@ -1,16 +1,19 @@
 # Cambios
 
-## 2.0 (Paperwhite 3) — 2026-11-30
+## 2.0 (touch) — 2026-11-30
 
-**Bible Study Hub 2 cambia cómo funciona la app en el Paperwhite:** ya no hace falta una copia propia de KOReader
-ni modificar ningún archivo de KOReader. El Kindle 3 sigue en la 1.24.
+**Bible Study Hub 2 cambia cómo funciona la versión touch:** ya no hace falta una copia propia de KOReader ni
+modificar ningún archivo de KOReader. La versión legacy sigue en la 1.24. Desde ahora hay dos ramas, **bsh-touch**
+(Kindle con pantalla táctil) y **bsh-legacy** (sin pantalla táctil), sin nombres de modelo: la compatibilidad la
+da KOReader. La app se llama solo Bible Study Hub.
 
-- **Sobre el KOReader instalado:** la app es solo su carpeta (`bsh-pw3`, unos 0,5 MB más los módulos) y funciona
+- **Sobre el KOReader instalado:** la app es solo su carpeta (`/mnt/us/bsh-touch`, unos 0,5 MB más los módulos) y funciona
   con el KOReader ya instalado en el Kindle (`/mnt/us/koreader`). El lanzador `bsh.sh` busca KOReader y
   `bsh_arranque` cambia su arranque solo en memoria. Los ajustes de la app van en su carpeta (`KO_HOME`) y KOReader
   no se toca. La carpeta de la app no recibe las carpetas del lector de KOReader (`clipboard`, `ota`, `plugins`…).
-- **De la 1.x a la 2.0:** la primera vez trae los ajustes, favoritos y respaldos de la instalación anterior
-  (`/mnt/us/biblestudyhub`). Si la carpeta de módulos elegida ya no existe, usa `app/data`.
+- **De la 1.x a la 2.0:** la primera vez trae los ajustes, favoritos y respaldos de la 1.x (`/mnt/us/biblestudyhub`);
+  la 1.x queda archivada en la etiqueta `bsh-touch-v1.14`. Si la carpeta de módulos elegida ya no existe, usa
+  `app/data`. Si la carpeta de módulos elegida ya no existe, usa `app/data`.
 - **Avisos claros:** si no encuentra KOReader, o si la app se cierra por un error, lo dice en la pantalla y lo deja
   en `arranque.log`. Con otra versión de KOReader avisa una vez y abre.
 - **«Acerca de» con la versión real:** muestra la versión instalada (`app/version.txt`), no la «alfa 11» del plugin
@@ -18,8 +21,10 @@ ni modificar ningún archivo de KOReader. El Kindle 3 sigue en la 1.24.
 - **El panel se abre sin Biblia:** con la carpeta de módulos vacía, el menú ☰ muestra Ajustes avanzados y Salir,
   para elegir o importar los módulos.
 - README principal en inglés (`README.md`) y en español (`README.es.md`), con cómo funciona y los requisitos.
+- El repositorio pasa de `kindle-pw3/` y `kindle-k3/` a `bsh-touch/` y `bsh-legacy/`; los paquetes de la rama táctil
+  se llaman `bsh-touch-<versión>.tar`.
 
-## 1.24 (Kindle 3) — 2026-11-28
+## 1.24 (legacy) — 2026-11-28
 
 El Paperwhite 3 sigue en la 1.14.
 
@@ -29,7 +34,7 @@ El Paperwhite 3 sigue en la 1.14.
   opción visible y vuelve a la anterior desde la primera; desde «Salir», abajo vuelve al principio. Si todas caben, el
   panel se ve como antes.
 
-## 1.23 (Kindle 3) — 2026-11-28
+## 1.23 (legacy) — 2026-11-28
 
 El Paperwhite 3 sigue en la 1.14.
 
@@ -45,7 +50,7 @@ El Paperwhite 3 sigue en la 1.14.
   cortes breves (un segundo o menos), y la pantalla lo avisa.
 - El volumen de la radio es el del sistema: cambia sin cortes y vuelve a su valor al detener la radio.
 
-## 1.22 (Kindle 3) — 2026-11-28
+## 1.22 (legacy) — 2026-11-28
 
 El Kindle 3 pasa de la 1.8 a la 1.22. El Paperwhite 3 sigue en la 1.14.
 
@@ -72,7 +77,7 @@ El Kindle 3 pasa de la 1.8 a la 1.22. El Paperwhite 3 sigue en la 1.14.
 - **«Acerca de» del reproductor** (1.22): en el menú de la música, con el logo del K3 Audio Player, el autor, la
   dirección de GitHub y la carpeta de música, las canciones y el registro del motor.
 
-## 1.14 (Paperwhite 3) — 2026-11-17
+## 1.14 (touch) — 2026-11-17
 
 El Kindle 3 sigue en la 1.8 en este repositorio.
 

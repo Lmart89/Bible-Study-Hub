@@ -35,6 +35,14 @@ local Actualizar = {
     plugins = false, -- (opcional) true: acepta también plugins/<nombre>.koplugin/… (extras)
 }
 
+--- Las dos ramas de Bible Study Hub se llaman bsh-touch (Kindle táctiles) y bsh-legacy (sin pantalla
+-- táctil). Antes eran bsh-pw3 y bsh-k3: un paquete con un nombre vale para la instalación con el otro.
+Actualizar.RAMAS = { ["bsh-pw3"] = "bsh-touch", ["bsh-k3"] = "bsh-legacy" }
+
+function Actualizar.rama(nombre)
+    return Actualizar.RAMAS[nombre] or nombre
+end
+
 --- o: { nombre, prefijo, reiniciar } (ver arriba).
 function Actualizar.configurar(o)
     for k, v in pairs(o) do Actualizar[k] = v end
@@ -125,7 +133,7 @@ function Actualizar.leerManifiesto(texto)
         return nil, "es un paquete de plugin, no una actualización de la app: instálalo en Extras → Administrar plugins"
     end
     local app = texto:match("\napp%s+(%S+)") or "bsh-k3"
-    if app ~= Actualizar.prefijo then
+    if Actualizar.rama(app) ~= Actualizar.rama(Actualizar.prefijo) then
         return nil, "es un paquete de otra app (" .. app .. "), no de " .. Actualizar.nombre
     end
     local archivos, n = {}, 0

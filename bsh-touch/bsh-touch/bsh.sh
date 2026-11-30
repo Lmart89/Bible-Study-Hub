@@ -8,9 +8,9 @@ if [ "$(dirname "${0}")" != "/var/tmp" ]; then
     # la carpeta de la app (la que tiene app/), antes de saltar a la copia de /var/tmp
     BSH_DIR="$(cd "$(dirname "${0}")" && pwd)"
     export BSH_DIR
-    cp -pf "${0}" /var/tmp/bsh-pw3.sh
-    chmod 777 /var/tmp/bsh-pw3.sh
-    exec /var/tmp/bsh-pw3.sh "$@"
+    cp -pf "${0}" /var/tmp/bsh-touch.sh
+    chmod 777 /var/tmp/bsh-touch.sh
+    exec /var/tmp/bsh-touch.sh "$@"
 fi
 
 export LC_ALL="en_US.UTF-8"
@@ -26,7 +26,9 @@ PROC_FIVEWAY="/proc/fiveway"
 # Se busca primero en /mnt/us/koreader y luego en las demás carpetas de la raíz y de extensions/.
 # Vale una copia de KOReader con su reader.lua sin cambiar (que tenga «-- Get which file to start
 # with»: bsh_arranque cambia al vuelo solo su final). BSH_KOREADER fuerza otra carpeta.
-BSH_DIR="${BSH_DIR:-/mnt/us/bsh-pw3}"
+# La carpeta de la app es la del propio bsh.sh (normalmente /mnt/us/bsh-touch, la rama táctil);
+# esta solo vale si no se pudo saber.
+BSH_DIR="${BSH_DIR:-/mnt/us/bsh-touch}"
 export BSH_DIR
 export BSH_APP="bsh_pw3_app"
 export BSH_BASE="bsh_pw3_base"
@@ -68,7 +70,7 @@ if [ -z "${KOREADER_DIR}" ]; then
     echo "$(date) arranque: no se encontró KOReader" >>"${ARRANQUE_LOG}"
     avisar "Bible Study Hub necesita KOReader." "No se encontró en /mnt/us/koreader." \
         "Instala KOReader para Kindle y vuelve" "a abrir Bible Study Hub."
-    rm -f /var/tmp/bsh-pw3.sh
+    rm -f /var/tmp/bsh-touch.sh
     exit 1
 fi
 echo "$(date) arranque: KOReader en ${KOREADER_DIR}" >>"${ARRANQUE_LOG}"
@@ -172,10 +174,13 @@ fi
 # we're always starting from our working directory
 cd "${KOREADER_DIR}" || exit
 
-# Primera vez: trae los ajustes, favoritos y respaldos de la copia completa de Bible Study Hub (si
-# está) o, si no, de KOReader. Nunca sobrescribe los que ya tenga la app.
+# Primera vez: trae los ajustes, favoritos y respaldos de Bible Study Hub 1.x (/mnt/us/biblestudyhub,
+# con copia propia de KOReader), de una instalación de desarrollo (/mnt/us/bsh-pw3) o, si no, de
+# KOReader. Nunca sobrescribe los que ya tenga la app.
 mkdir -p "${BSH_DIR}/settings"
-for ORIGEN in /mnt/us/biblestudyhub "${KOREADER_DIR}"; do
+for ORIGEN in /mnt/us/biblestudyhub /mnt/us/bsh-pw3 "${KOREADER_DIR}"; do
+    # si la app está en una de esas carpetas, sus ajustes ya están aquí
+    [ "${ORIGEN}" = "${BSH_DIR}" ] && continue
     if [ ! -f "${BSH_DIR}/settings.reader.lua" ] && [ -f "${ORIGEN}/settings.reader.lua" ]; then
         cp -f "${ORIGEN}/settings.reader.lua" "${BSH_DIR}/settings.reader.lua"
     fi
@@ -445,6 +450,6 @@ if [ "${PASSCODE_DISABLED}" = "yes" ]; then
 fi
 
 # Wipe the clones on exit
-rm -f /var/tmp/bsh-pw3.sh /var/tmp/fbink
+rm -f /var/tmp/bsh-touch.sh /var/tmp/fbink
 
 exit ${RETURN_VALUE}

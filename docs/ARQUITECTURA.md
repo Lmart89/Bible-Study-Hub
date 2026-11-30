@@ -4,9 +4,9 @@ Bible Study Hub es una app independiente construida **sobre el núcleo de KORead
 controladores de pantalla, entrada, Wi-Fi y energía). No usa el gestor de archivos ni el lector de KOReader, y no
 carga plugins.
 
-## Paperwhite 3: sobre el KOReader instalado (desde la 2.0)
+## Versión touch: sobre el KOReader instalado (desde la 2.0)
 
-La app es solo su carpeta (`/mnt/us/bsh-pw3`: `app/` y el lanzador `bsh.sh`) y usa la copia de KOReader que ya está
+La app es solo su carpeta (`/mnt/us/bsh-touch`: `app/` y el lanzador `bsh.sh`) y usa la copia de KOReader que ya está
 en el Kindle. **No se modifica ningún archivo de KOReader**: lo que antes se cambiaba en archivos ahora se hace en
 memoria al arrancar.
 
@@ -47,9 +47,9 @@ El `koreader.sh` de KOReader adaptado:
 La app usa `BSH_DIR` para sus rutas (`bsh_pw3_app.path`, `bsh_actualizar.base`, `bsh_migracion`); sin él, se
 comporta como en las 1.x con copia propia (carpeta de trabajo = carpeta de la app).
 
-## Kindle 3: copia propia de KOReader legacy
+## Versión legacy: copia propia de KOReader legacy
 
-En el Kindle 3 la app sigue en su propia copia de KOReader legacy v2026.07.1, con estos archivos cambiados. Todo lo
+En la versión legacy la app sigue en su propia copia de KOReader legacy v2026.07.1, con estos archivos cambiados. Todo lo
 demás de la base de KOReader queda intacto.
 
 ### `reader.lua`
@@ -79,6 +79,11 @@ El de KOReader legacy, que fuera de `/var/tmp` siempre usa su propia carpeta (el
 anterior la primera vez y avisa a la biblioteca tras exportar libros. Solo ASCII: el `sh` del Kindle 3 es antiguo.
 KUAL lo llama desde `extensions/bsh_k3/menu.json`.
 
+Las dos ramas de desarrollo son **bsh-touch** y **bsh-legacy** (carpetas, paquetes y repositorio); la app se llama
+solo Bible Study Hub. Los nombres de los módulos Lua (`bsh_pw3_*` en la rama touch, `bsh_k3_*` en la legacy) son
+internos y vienen de antes. `bsh_actualizar` acepta un paquete `bsh-touch` en una instalación que se llamaba
+`bsh-pw3`, y `bsh-legacy` en una `bsh-k3`.
+
 ## Módulos Lua de `app/`
 
 ### Núcleo común (`bsh_*.lua`, iguales en las dos versiones)
@@ -107,12 +112,12 @@ KUAL lo llama desde `extensions/bsh_k3/menu.json`.
 | `bsh_odb` | Texto completo de Nuestro Pan Diario / Our Daily Bread desde su API pública |
 | `bsh_http` | Descargas HTTP/HTTPS con tiempo límite y redirecciones (de http a https) |
 
-### Capa del Paperwhite 3 (táctil)
+### Capa táctil (versión touch)
 
 `bsh_arranque` (arranque sobre el KOReader instalado), `bsh_pw3_app` (arranque, reposo, eventos), `bsh_pw3_base` (sustituto de `self.ui`), `bsh_lector` (lector con
 gestos y panel lateral), `bsh_selector` (selector de referencia: libro → capítulo → versículo).
 
-### Capa del Kindle 3 (teclado)
+### Capa de teclas y D-Pad (versión legacy)
 
 `bsh_k3_app`, `bsh_k3_base`, `bsh_k3_teclas` (Home, Back, Menu, Back mantenido), `bsh_k3_visor` (visor HTML con foco
 de D-Pad), `bsh_k3_lector`, `bsh_k3_panel`, `bsh_k3_busqueda`, `bsh_k3_comentario`, `bsh_k3_diccionario`,
@@ -133,17 +138,18 @@ terminan; el volumen es el del sistema (control «Playback» del K3, vía `amixe
 
 ### Recursos
 
-- `iconos/*.svg` — logo e iconos de formato; `iconos/lanzador.png` (PW3) es el icono de la biblioteca.
+- `iconos/*.svg` — logo e iconos de formato; `iconos/lanzador.png` (versión touch) es el icono de la biblioteca.
 - `suspension/suspension.svg` — pantalla de reposo.
 - `version.txt` — versión mostrada en Ajustes y usada por el actualizador.
 
 ## Paquetes de actualización por Wi-Fi
 
-`bsh-<pw3|k3>-<versión>.tar` (formato USTAR) contiene `manifiesto.txt` y la carpeta `app/` sin `data/`:
+`bsh-touch-<versión>.tar` y `bsh-legacy-<versión>.tar` (formato USTAR; la legacy usa aún `bsh-k3-<versión>.tar` hasta
+su 2.0) contiene `manifiesto.txt` y la carpeta `app/` sin `data/`:
 
 ```
 version 1.8
-app bsh-pw3
+app bsh-touch
 <sha256>  app/bsh_db.lua
 ...
 ```

@@ -70,7 +70,7 @@ function App:abrir()
     Dispositivo.iniciar()
     local Actualizar = require("bsh_actualizar").configurar{
         nombre = "Bible Study Hub",
-        prefijo = "bsh-pw3",
+        prefijo = "bsh-touch", -- la rama táctil (antes bsh-pw3: bsh_actualizar acepta los dos)
         reiniciar = function() self:reiniciarKOReader() end,
     }
     local Carga = require("bsh_carga")
