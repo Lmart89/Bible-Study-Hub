@@ -1,0 +1,18 @@
+{
+	"items": [
+		{
+			"name": "Bible Study Hub",
+			"priority": 0,
+			"items": [
+				{
+					"name": "Start Bible Study Hub",
+					"priority": 1,
+					"action": "/mnt/us/bsh-legacy/bsh.sh",
+					"params": "--kual",
+					"status": false,
+					"internal": "status Start Bible Study Hub"
+				}
+			]
+		}
+	]
+}

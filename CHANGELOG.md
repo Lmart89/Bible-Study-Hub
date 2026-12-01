@@ -1,5 +1,26 @@
 # Cambios
 
+## 2.0 (legacy) — 2026-11-30
+
+**La versión legacy pasa a la 2.0, sobre el KOReader legacy instalado**, para los Kindle sin pantalla táctil (Kindle 4,
+Kindle 5 sin táctil…). La del **Kindle 3** sigue aparte, en la carpeta `bsh-k3/` (1.24), porque tiene música, radio
+y teclado físico.
+
+- **Sobre el KOReader instalado:** la app es solo su carpeta (`/mnt/us/bsh-legacy`, menos de 1 MB más los módulos) y
+  se abre desde KUAL («Bible Study Hub»). No modifica ningún archivo de KOReader.
+- **Más fácil de leer:** los textos secundarios (encabezados, ayudas, avisos) en negro y negrita, las opciones en
+  negrita y las líneas que separan las secciones más marcadas.
+- **Panel lateral reorganizado:** Ir a pasaje, Buscar, Comentario, Diccionario, Notas, Devocional de hoy, Favoritos,
+  Ajustes de lectura y Ajustes avanzados, y abajo «Para salir presione Back». Guardar en favoritos, desde Favoritos
+  (Menu).
+- **Ajustes de lectura como ficha flotante:** filas iguales (tamaño, tipo de letra, interlineado, márgenes,
+  alineación, márgenes a medida), con el D-Pad: ◀ ▶ cambian el valor.
+- **Vista previa de versículos** con el mismo estilo, sin ✕, con el alto justo para el texto y por páginas si no
+  cabe. Muestra el **pasaje entero** de los enlaces con rango («Juan 2:23-25»), también en comentarios, diccionarios
+  y notas.
+- **Notas con dos pestañas:** las del pasaje abierto y todas, en tarjetas, con «+ Nueva nota» a mano.
+- **«Reiniciar»** (Ajustes avanzados) reinicia la app entera: carga los archivos nuevos sin salir.
+
 ## 2.0 (touch) — 2026-11-30
 
 **Bible Study Hub 2 cambia cómo funciona la versión touch:** ya no hace falta una copia propia de KOReader ni

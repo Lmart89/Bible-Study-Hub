@@ -47,10 +47,23 @@ El `koreader.sh` de KOReader adaptado:
 La app usa `BSH_DIR` para sus rutas (`bsh_pw3_app.path`, `bsh_actualizar.base`, `bsh_migracion`); sin él, se
 comporta como en las 1.x con copia propia (carpeta de trabajo = carpeta de la app).
 
-## Versión legacy: copia propia de KOReader legacy
+## Versión legacy (2.0): sobre el KOReader legacy instalado
 
-En la versión legacy la app sigue en su propia copia de KOReader legacy v2026.07.1, con estos archivos cambiados. Todo lo
-demás de la base de KOReader queda intacto.
+Igual que la touch: `bsh.sh` (generado por `tools/armar_bsh_legacy.py` a partir del `koreader.sh` de KOReader legacy)
+busca el KOReader instalado, exporta `BSH_APP=bsh_k3_app` y `BSH_BASE=bsh_k3_base` y abre `app/bsh_arranque.lua`
+con su LuaJIT. KUAL lo llama desde `extensions/bsh_legacy/menu.json`.
+
+La app es la misma capa de teclas que la del Kindle 3 (`bsh_k3_*`). `app/bsh_edicion.lua` dice qué edición es: el
+nombre («Bible Study Hub»), el prefijo de sus paquetes (`bsh-legacy`), sin música, y el estilo de la legacy:
+textos secundarios oscuros y en negrita (`bsh_ui.contrasteAlto`), panel lateral de nueve opciones, la ficha de
+Ajustes de lectura (`bsh_k3_ficha_lectura`), la vista previa de versículos (`bsh_k3_previa`) y la lista de notas
+con pestañas (`bsh_k3_notas_lista`). Sus botones son SVG pequeños (`iconos/fic_*.svg`) que `bsh_k3_svg` pinta una
+sola vez y luego copia.
+
+## Versión Kindle 3: copia propia de KOReader legacy
+
+En la versión del Kindle 3 la app sigue en su propia copia de KOReader legacy v2026.07.1, con estos archivos
+cambiados. Todo lo demás de la base de KOReader queda intacto.
 
 ### `reader.lua`
 
@@ -79,10 +92,10 @@ El de KOReader legacy, que fuera de `/var/tmp` siempre usa su propia carpeta (el
 anterior la primera vez y avisa a la biblioteca tras exportar libros. Solo ASCII: el `sh` del Kindle 3 es antiguo.
 KUAL lo llama desde `extensions/bsh_k3/menu.json`.
 
-Las dos ramas de desarrollo son **bsh-touch** y **bsh-legacy** (carpetas, paquetes y repositorio); la app se llama
-solo Bible Study Hub. Los nombres de los módulos Lua (`bsh_pw3_*` en la rama touch, `bsh_k3_*` en la legacy) son
-internos y vienen de antes. `bsh_actualizar` acepta un paquete `bsh-touch` en una instalación que se llamaba
-`bsh-pw3`, y `bsh-legacy` en una `bsh-k3`.
+Las ramas de desarrollo son **bsh-touch** y **bsh-legacy**, más la edición propia del Kindle 3 (**bsh-k3**). Los
+nombres de los módulos Lua (`bsh_pw3_*` en la rama touch, `bsh_k3_*` en la legacy y el Kindle 3) son internos y vienen
+de antes. `bsh_actualizar` acepta un paquete `bsh-touch` en una instalación que se llamaba `bsh-pw3`; los de
+`bsh-legacy` y `bsh-k3` son de apps distintas y no se mezclan.
 
 ## Módulos Lua de `app/`
 
@@ -144,8 +157,8 @@ terminan; el volumen es el del sistema (control «Playback» del K3, vía `amixe
 
 ## Paquetes de actualización por Wi-Fi
 
-`bsh-touch-<versión>.tar` y `bsh-legacy-<versión>.tar` (formato USTAR; la legacy usa aún `bsh-k3-<versión>.tar` hasta
-su 2.0) contiene `manifiesto.txt` y la carpeta `app/` sin `data/`:
+`bsh-touch-<versión>.tar`, `bsh-legacy-<versión>.tar` y `bsh-k3-<versión>.tar` (formato USTAR) contienen
+`manifiesto.txt` y la carpeta `app/` sin `data/`:
 
 ```
 version 1.8

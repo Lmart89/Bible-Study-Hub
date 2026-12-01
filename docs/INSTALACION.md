@@ -64,15 +64,56 @@ La 1.x queda archivada en la etiqueta `bsh-touch-v1.14` del repositorio.
 
 ## Versión legacy (Kindle sin pantalla táctil)
 
-Base: **KOReader legacy v2026.07.1** (paquete `koreader-legacy`, que trae las carpetas `koreader/`, `extensions/` y
-`launchpad/`). Requiere **KUAL**: en estos Kindle la biblioteca no abre scripts. En la legacy 2.0, prevista, también
-funcionará sobre el KOReader instalado y su carpeta se llamará `bsh-legacy`.
+Para los Kindle sin pantalla táctil (Kindle 4, Kindle 5 sin táctil…). Como la versión touch, desde la 2.0 funciona
+**sobre el KOReader legacy ya instalado** y no modifica sus archivos: la carpeta de la app ocupa menos de 1 MB más tus
+módulos. No tiene música ni radio (estos Kindle no tienen salida de audio).
+
+### Requisitos indispensables
+
+1. **Kindle sin pantalla táctil con jailbreak** y **KUAL** (en estos Kindle la biblioteca no abre scripts).
+2. **KOReader legacy instalado y funcionando** en `D:\koreader` (paquete `koreader-legacy`). Probado con
+   **v2026.07.1**. Con otra versión la app se abre igual y avisa una vez.
+3. **Al menos un módulo de Biblia** (`.ebb`).
+
+### Copiar al Kindle
+
+| Desde el repositorio | Hasta el Kindle |
+|---|---|
+| `bsh-legacy/bsh-legacy/` | `D:\bsh-legacy` |
+| `bsh-legacy/extensions/bsh_legacy/` | `D:\extensions\bsh_legacy` |
+| tus módulos | `D:\bsh-legacy\app\data\biblias`, `comentarios`, `diccionarios` |
+
+Abre KUAL: **Bible Study Hub → Start Bible Study Hub**. La primera vez trae los ajustes de lectura de KOReader.
+
+### Teclas (versión legacy)
+
+| Tecla | Qué hace |
+|---|---|
+| **Home** | Vuelve a la Biblia desde cualquier pantalla (si editas una nota con cambios, pregunta antes) |
+| **Back** | Cierra la pantalla actual. En la Biblia, pregunta si salir |
+| **Back mantenido 5 s** | Cierre de emergencia (guarda la posición de lectura) |
+| **Menu** | En la Biblia, el panel lateral; en cada módulo, su menú |
+| **Teclas laterales** | Página siguiente / anterior |
+| **D-Pad** | Mueve el resaltado; en las fichas, ◀ ▶ cambian el valor, la pestaña o el botón |
+| **Botón central** | Abre o ejecuta lo resaltado |
+
+Panel lateral: Ir a pasaje, Buscar, Comentario, Diccionario, Notas, Devocional de hoy, Favoritos, Ajustes de lectura
+y Ajustes avanzados. Notas tiene dos pestañas: las del pasaje abierto y todas. Para guardar un versículo en
+favoritos: resáltalo y, en Favoritos, Menu → «Guardar … en favoritos».
+
+---
+
+## Versión Kindle 3
+
+Solo para el Kindle 3 (Kindle Keyboard): tiene música y radio por internet, y usa su teclado físico. Base:
+**KOReader legacy v2026.07.1** (paquete `koreader-legacy`, que trae las carpetas `koreader/`, `extensions/` y
+`launchpad/`). Requiere **KUAL**.
 
 ### 1. Preparar la carpeta en el PC
 
 1. Descomprime KOReader legacy y toma su carpeta `koreader/`.
 2. Cámbiale el nombre a `bsh-k3/`.
-3. Copia **encima** el contenido de `bsh-legacy/bsh-k3/`, aceptando reemplazar:
+3. Copia **encima** el contenido de `bsh-k3/bsh-k3/`, aceptando reemplazar:
    - `app/` (nueva)
    - `koreader.sh`, `reader.lua`, `frontend/ui/screensaver.lua`, `frontend/ui/widget/pathchooser.lua`
 4. Opcional: vacía `plugins/` (deja la carpeta), borra `ota/` y las traducciones de `l10n/` salvo `es`.
@@ -83,14 +124,14 @@ funcionará sobre el KOReader instalado y su carpeta se llamará `bsh-legacy`.
 | Desde el PC | Hasta el Kindle |
 |---|---|
 | `bsh-k3/` | `D:\bsh-k3` |
-| `bsh-legacy/extensions/bsh_k3/` | `D:\extensions\bsh_k3` |
+| `bsh-k3/extensions/bsh_k3/` | `D:\extensions\bsh_k3` |
 
 Debe existir exactamente `D:\bsh-k3\koreader.sh`. Si la copias dentro de una `D:\bsh-k3` que ya existía, queda
 anidada (`D:\bsh-k3\bsh-k3\koreader.sh`) y KUAL no la encuentra.
 
 Abre KUAL: **BSH - K3 → Start BSH - K3**.
 
-### Teclas (versión legacy)
+### Teclas (versión Kindle 3)
 
 | Tecla | Qué hace |
 |---|---|
@@ -110,7 +151,7 @@ Abre KUAL: **BSH - K3 → Start BSH - K3**.
 
 | Qué | Dónde (en el Kindle) |
 |---|---|
-| Notas (`.md`) | `/mnt/us/BSH Notes/` (compartida por las dos versiones y por BSH Text Editor) |
+| Notas (`.md`) | `/mnt/us/BSH Notes/` (compartida por todas las versiones y por BSH Text Editor) |
 | Favoritos, marcas y respaldos de notas | `<carpeta de la app>/settings/bsh_usuario.sqlite` |
 | Configuración | `<carpeta de la app>/settings/bsh.conf` y `settings.reader.lua` |
 | Libros exportados (AZW3) | `/mnt/us/documents/` |
@@ -133,10 +174,10 @@ para archivos ya copiados a `documents`). La app comprueba la marca del formato 
 ## Si no abre
 
 - `<carpeta de la app>/crash.log`: mensajes de KOReader y de la app.
-- Touch: `D:\bsh-touch\arranque.log` dice dónde encontró KOReader y cómo terminó la app (con las últimas líneas
+- Touch y legacy: `D:\bsh-touch\arranque.log` o `D:\bsh-legacy\arranque.log` dicen dónde encontró KOReader y cómo terminó la app (con las últimas líneas
   de `crash.log` si terminó por un error). En la pantalla, «Bible Study Hub necesita KOReader» significa que no
   encontró un KOReader que sirva, y «Bible Study Hub se cerró por un error», que la app se detuvo por un error.
-- Legacy: `D:\bsh-k3\arranque.log` registra cada etapa del script de arranque. Si no existe, KUAL no encontró
+- Kindle 3: `D:\bsh-k3\arranque.log` registra cada etapa del script de arranque. Si no existe, KUAL no encontró
   `D:\bsh-k3\koreader.sh`. Si termina en «lanzando reader.lua», el problema está en la app (ver `crash.log`).
 - Sin módulos de Biblia en `app/data/biblias`, la app no tiene qué mostrar.
 

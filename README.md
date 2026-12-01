@@ -25,20 +25,23 @@ as Kindle books (AZW3).
 
 ## Editions
 
-Bible Study Hub comes in two editions. Compatibility comes from KOReader: if KOReader runs on your Kindle, Bible
-Study Hub can run on it too.
+Bible Study Hub comes in two editions, plus one made only for the Kindle 3. Compatibility comes from KOReader: if
+KOReader runs on your Kindle, Bible Study Hub can run on it too.
 
 | Edition | For | How it runs | Version |
 |---|---|---|---|
 | **Touch** ([`bsh-touch/`](bsh-touch/)) | Kindles with a touchscreen | On the **KOReader already installed** on the Kindle (tested with **v2025.10**) | 2.0 |
-| **Legacy** ([`bsh-legacy/`](bsh-legacy/)) | Kindles without a touchscreen (keyboard or 5-way controller) | Its own copy of KOReader legacy **v2026.07.1** (a 2.0 that runs on the installed KOReader is planned) | 1.24 |
+| **Legacy** ([`bsh-legacy/`](bsh-legacy/)) | Kindles without a touchscreen (Kindle 4, Kindle 5 non-touch…) | On the **KOReader legacy already installed** on the Kindle (tested with **v2026.07.1**) | 2.0 |
+| **Kindle 3** ([`bsh-k3/`](bsh-k3/)) | Only the Kindle 3 (Kindle Keyboard) | Its own copy of KOReader legacy **v2026.07.1** | 1.24 |
 
-Both share the same core (`bsh_*.lua`); each has its own layer for touch or for keys and D-pad.
+All share the same core (`bsh_*.lua`); each has its own layer for touch or for keys and D-pad. The **Kindle 3
+edition** is separate because it has what the other Kindles do not: an audio output (music and internet radio) and a
+physical keyboard. The legacy edition shares its key layer but has no music or radio.
 
-## How it works (touch edition)
+## How it works (touch and legacy editions)
 
-Bible Study Hub 2 changed how the app works: the touch edition **does not bring its own copy of KOReader** and does
-not modify any KOReader file. The app folder is about **0.5 MB** (plus your Bible modules), instead of the ~320 MB of
+Bible Study Hub 2 changed how the app works: the touch and legacy editions **do not bring their own copy of KOReader**
+and do not modify any KOReader file. The app folder is about **0.5 MB** (plus your Bible modules), instead of the ~320 MB of
 a second KOReader copy. One KOReader on the Kindle serves both KOReader itself and Bible Study Hub.
 
 1. The launcher `bsh.sh` looks for KOReader: first `/mnt/us/koreader`, then the other folders at the root of the
@@ -47,10 +50,11 @@ a second KOReader copy. One KOReader on the Kindle serves both KOReader itself a
 3. `bsh_arranque` reads KOReader's `reader.lua` and, **in memory only**, replaces its last part: instead of the file
    browser it opens Bible Study Hub. The sleep screen and the folder picker get, also in memory, the one-line
    fallback they need without KOReader's file browser.
-4. The app keeps its settings in its own folder (`/mnt/us/bsh-touch/settings`, through `KO_HOME`).
+4. The app keeps its settings in its own folder (`/mnt/us/bsh-touch/settings` or `/mnt/us/bsh-legacy/settings`,
+   through `KO_HOME`).
 
 **No KOReader file is changed.** KOReader keeps working exactly as before, with its own settings, books and history,
-and it can be updated normally. App updates over Wi-Fi only replace `bsh-touch/app`.
+and it can be updated normally. App updates over Wi-Fi only replace the app's `app/` folder.
 
 ## Requirements (touch edition)
 
@@ -85,8 +89,22 @@ modules from `/mnt/us/biblestudyhub/app/data` to `/mnt/us/bsh-touch/app/data` an
 its old launcher. Version 1.x is archived in the tag
 [`bsh-touch-v1.14`](https://github.com/Lmart89/Bible-Study-Hub/tree/bsh-touch-v1.14).
 
-The **legacy** edition still installs on top of its own copy of KOReader legacy: see
+## Quick install (legacy edition)
+
+Requires a jailbroken Kindle without a touchscreen with **KOReader legacy installed** in `/mnt/us/koreader` (tested
+with **v2026.07.1**) and **KUAL** (on these Kindles the library does not open scripts).
+
+| From this repository | To the Kindle |
+|---|---|
+| `bsh-legacy/bsh-legacy/` | `/mnt/us/bsh-legacy/` |
+| `bsh-legacy/extensions/bsh_legacy/` | `/mnt/us/extensions/bsh_legacy/` |
+| your modules (`.ebb`, `.ebc`, `.ebd`) | `/mnt/us/bsh-legacy/app/data/biblias`, `comentarios`, `diccionarios` |
+
+Open KUAL: **Bible Study Hub → Start Bible Study Hub**. Full steps and keys (in Spanish):
 [docs/INSTALACION.md](docs/INSTALACION.md#versión-legacy-kindle-sin-pantalla-táctil).
+
+The **Kindle 3** edition still installs on top of its own copy of KOReader legacy: see
+[docs/INSTALACION.md](docs/INSTALACION.md#versión-kindle-3).
 
 ## If it does not open
 
@@ -107,16 +125,16 @@ On screen, the Kindle says **«Bible Study Hub necesita KOReader»** when no usa
   words, any word, exact phrase, prefix or advanced).
 - **Notes** in Markdown in the `BSH Notes` folder, free-standing or linked to a verse, with backups and a trash bin.
 - **Export notes to AZW3**, which the Kindle library opens as a book.
-- **Import Word outlines (.docx)** as notes (legacy edition).
+- **Import Word outlines (.docx)** as notes (legacy and Kindle 3 editions).
 - **Favorites** in custom lists.
 - **Daily devotional**: daily devotionals from RSS or Atom feeds, such as Coalición por el Evangelio's «Leyendo la
   Biblia» or Our Daily Bread (Spanish edition), with Bible references linked to the reader, editable sources and saved
   days for offline reading. Each devotional is downloaded from its author's site; none is included in this repository.
-- **Music** (legacy edition, on Kindles with audio output): plays the MP3 files of the `music/` folder through the
+- **Music** (Kindle 3 edition): plays the MP3 files of the `music/` folder through the
   Kindle's own speakers and headphone jack,
   and keeps playing while you read, with a song list, repeat, shuffle, sleep timer and keys on any screen
   (Alt + Space, Alt + F, Alt + M and the volume keys).
-- **Internet radio** (legacy edition, on Kindles with audio output): suggested Christian stations (BBN Radio in
+- **Internet radio** (Kindle 3 edition): suggested Christian stations (BBN Radio in
   Spanish and English and the Abiding Radio channels) through the Kindle's own audio, from the side panel, while you
   read.
 - **Built-in Wi-Fi server** (works offline, including over a phone hotspot) to receive app updates and modules from a
@@ -147,15 +165,21 @@ bsh-touch/                     touch edition: runs on the installed KOReader
     app/                       the app: Lua code, icons, sleep screen; app/data for your modules
     bsh.sh                     launcher: finds KOReader and starts the app with it
   documents/BibleStudyHub.sh   → /mnt/us/documents (icon in the Kindle library)
-bsh-legacy/                    legacy edition (no touchscreen)
-  bsh-k3/                      → copied on top of KOReader legacy v2026.07.1 (renamed in the legacy 2.0)
+bsh-legacy/                    legacy edition (no touchscreen): runs on the installed KOReader legacy
+  bsh-legacy/                  → /mnt/us/bsh-legacy
+    app/                       the app; app/data for your modules
+    bsh.sh                     launcher: finds KOReader and starts the app with it
+  extensions/bsh_legacy/       → /mnt/us/extensions (KUAL entry)
+bsh-k3/                        Kindle 3 edition (music, radio, keyboard)
+  bsh-k3/                      → copied on top of KOReader legacy v2026.07.1
     app/  reader.lua  koreader.sh  frontend/...
   extensions/bsh_k3/           KUAL entry
 herramientas/                  theWord module converter (Python 3)
 docs/                          installation, modules, architecture (Spanish)
 ```
 
-How the start-up works and what changes in KOReader (in memory in the touch edition, in files in the legacy one):
+How the start-up works and what changes in KOReader (in memory in the touch and legacy editions, in files in the
+Kindle 3 one):
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Help the project
@@ -174,8 +198,8 @@ Bible Study Hub is free and will stay free. If it is useful to you, you can help
 
 Bible Study Hub is built on KOReader, which is distributed under the
 **GNU Affero General Public License v3.0**. This project is released under the same license: see [LICENSE](LICENSE).
-The legacy edition includes modified KOReader files; the touch edition runs on the KOReader installed by the user
-and changes its start-up only in memory.
+The Kindle 3 edition includes modified KOReader files; the touch and legacy editions run on the KOReader installed by
+the user and change its start-up only in memory.
 
 KOReader © its contributors — <https://github.com/koreader/koreader>.
 
