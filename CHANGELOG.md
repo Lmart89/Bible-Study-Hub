@@ -1,5 +1,29 @@
 # Cambios
 
+## BSH-LVGL 0.1.3 (alfa) — 2026-12-20
+
+**Bible Study Hub nativo**: el port de la app a C + LVGL 9.6 + SQLite, **sin KOReader**. El código y las
+instrucciones para armarlo están en [`nativo/lvgl_kindle/`](nativo/lvgl_kindle/) (ver `LEEME.md` y `ESTADO.md`).
+Es una versión alfa para Kindle PW3/PW4; lee los mismos datos de `/mnt/us/bsh-touch` (RV1960, comentarios,
+diccionarios, notas, favoritos). Paquete: `BSH-LVGL-0.1.3.zip` de la release `bsh-lvgl-v0.1.3`.
+
+- **La interfaz del Kindle no queda colgada al salir:** el lanzador `lvglprueba.sh` reanuda siempre `awesome`,
+  `cvm` y la barra de estado con un `trap EXIT` (sin depender de banderas); la app, tras `kp_cerrar()`, hace
+  `killall -CONT …` como red de seguridad si el lanzador ya no está.
+- **Favoritos editables:** con un versículo resaltado, «Guardar en favoritos…» permite añadir o quitar el
+  versículo en las listas y crear listas nuevas con el teclado. Escribe en la misma `bsh_usuario.sqlite` de
+  BSH-Touch.
+- **Actualizador:** Ajustes avanzados → «Comprobar actualizaciones» usa `bsh-actualizar.sh` y `VERSION`
+  (incluidos en el paquete); busca la última release `bsh-lvgl-v*` y comprueba la versión del ZIP. «Reiniciar»
+  y la actualización relanzan el binario nuevo.
+- **Lanzador de la biblioteca** con el icono de Bible Study Hub y subtexto «LVGL».
+- Lector RV1960 con motor de texto propio (páginas, justificado, tamaños, márgenes), selector de pasaje,
+  búsqueda FTS5 con teclado en pantalla, comentario, diccionario, notas (lectura), devocional, favoritos,
+  ajustes de lectura y ajustes avanzados nativos (módulos, red, pantalla, actualizar, reiniciar, acerca de,
+  salir).
+- Pruebas: `BSH_PRUEBA=1` (sin pantalla); `pruebas/captura.py` y `pruebas/kssh.py` para capturas y órdenes
+  por SSH.
+
 ## 2.0 (legacy) — 2026-11-30
 
 **La versión legacy pasa a la 2.0, sobre el KOReader legacy instalado**, para los Kindle sin pantalla táctil (Kindle 4,

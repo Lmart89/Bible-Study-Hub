@@ -38,6 +38,11 @@ All share the same core (`bsh_*.lua`); each has its own layer for touch or for k
 edition** is separate because it has what the other Kindles do not: an audio output (music and internet radio) and a
 physical keyboard. The legacy edition shares its key layer but has no music or radio.
 
+There is also a **native port in testing (alpha)**, [`nativo/lvgl_kindle/`](nativo/lvgl_kindle/): the app written in
+C with LVGL 9.6 and SQLite, **without KOReader**. For now it reads the RV1960 and the same BSH-Touch modules and
+data; it has a reader, search, commentary, dictionary, notes, devotional, favorites and settings. It is published
+separately as **BSH-LVGL** (see [its status](nativo/lvgl_kindle/ESTADO.md)).
+
 ## How it works (touch and legacy editions)
 
 Bible Study Hub 2 changed how the app works: the touch and legacy editions **do not bring their own copy of KOReader**
@@ -176,6 +181,7 @@ bsh-k3/                        Kindle 3 edition (music, radio, keyboard)
   extensions/bsh_k3/           KUAL entry
 herramientas/                  theWord module converter (Python 3)
 docs/                          installation, modules, architecture (Spanish)
+nativo/lvgl_kindle/            BSH-LVGL (alpha): native port in C + LVGL 9.6, without KOReader (see its LEEME.md)
 ```
 
 How the start-up works and what changes in KOReader (in memory in the touch and legacy editions, in files in the

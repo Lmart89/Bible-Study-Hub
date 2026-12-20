@@ -1,0 +1,8 @@
+# Se generan con armar.py
+salida/
+salida-k3/
+obj/
+obj-k3/
+lv_conf.h
+# Temporales de las pruebas (capturas, copias de la base del Kindle…)
+_tmp/
