@@ -210,6 +210,16 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
 - Capturas: `pruebas/capturas_2026-12-21/10_pantalla_inicio_016_indices.png`,
   `11_pantalla_inicio_016_modulos.png`, `12_pantalla_inicio_016_listo.png`.
 
+- **Actualización 0.1.5 → 0.1.6 desde la app (21 dic):** con `VERSION` 0.1.5 en el PW3,
+  «Comprobar actualizaciones» → `installed: 0.1.5 / latest: 0.1.6 / A newer version is available: 0.1.6`
+  → tocar otra vez → descarga `BSH-LVGL-0.1.6.zip`, respaldo, `BSH-LVGL updated to 0.1.6.` → reinicio →
+  pantalla de inicio 0.1.6 con las fases nuevas (frame 030: 50 % «Revisando las fuentes internas…»;
+  marcas 09:31:51 → 09:31:55 ≈ 4 s) → lector. Evidencia:
+  `pruebas/capturas_2026-12-21/13_pantalla_inicio_016_tras_actualizar.png`.
+- `BSH_VERSION` = **0.1.6**. Publicada: commit `35e9c51` (main) + release `bsh-lvgl-v0.1.6`
+  (prerelease), `BSH-LVGL-0.1.6.zip` (SHA-256
+  `786e4c1ad73bc7ea2ec8035ca67f0b59b92a71225f7b93e75c9b9f0f2507428b`).
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de
