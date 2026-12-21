@@ -1,5 +1,16 @@
 # Cambios
 
+## BSH-LVGL 0.1.6 (alfa) — 2026-12-21
+
+- **La pantalla de inicio dura ~4 s** (antes ~1,2 s), para que se pueda ver: el porcentaje marca
+  el tiempo (100 % = 4000 ms) y se queda un momento en «Listo» antes de pasar al lector.
+- **Fases relacionadas con lo que se carga:** «Leyendo los índices…» (15 %), «Verificando el
+  contenido de la app…» (32 %), «Revisando las fuentes internas…» (50 %), «Comprobando los
+  módulos disponibles…» (72 %), «Preparando la lectura…» (88 %) y «Listo» (100 %).
+- **Lema nuevo** entre el logo y la barra: «Herramienta de Estudio Bíblico offline para
+  e-Readers». Fase y porcentaje a 26 px para que no se peguen.
+- Paquete: `BSH-LVGL-0.1.6.zip` de la release `bsh-lvgl-v0.1.6` (prerelease).
+
 ## BSH-LVGL 0.1.5 (alfa) — 2026-12-21
 
 - **Pantalla de inicio con barra de carga:** al arrancar la app, y al relanzarse tras instalar

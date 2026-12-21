@@ -191,6 +191,25 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
 - Verificado en el PW3 capturando `/dev/fb0` en bucle cada 150 ms durante el arranque: frames con
   32 %, 50 % y 72 % y luego el lector (`pruebas/capturas_2026-12-21/07..09_pantalla_inicio_*.png`).
 
+### 0.1.6: la carga dura ~4 s, fases nuevas y lema
+
+- La pantalla de inicio dura ahora ~4 s (en 0.1.5 eran ~1,2 s): `carga_paso(pct)` espera a
+  `pct * 40 ms` desde que la pantalla quedó visible (`t_carga`, al final de `carga_mostrar`),
+  deja correr `lv_timer_handler()` (animación de la barra) y luego refresca; 100 % = 4000 ms y
+  se queda hasta 4350 ms para que se vea. Medido en el PW3 con las marcas de los frames:
+  09:26:54 → 09:26:58.
+- Fases nuevas (en relación con índices, contenido, fuentes y módulos): 15 % «Leyendo los
+  índices…», 32 % «Verificando el contenido de la app…», 50 % «Revisando las fuentes internas…»,
+  72 % «Comprobando los módulos disponibles…», 88 % «Preparando la lectura…», 100 % «Listo».
+  (Sustituyen a las de 0.1.5 «Preparando las letras…» etc.)
+- El lema, entre el logo y la barra, es «Herramienta de Estudio Bíblico offline para e-Readers»
+  (Noto Sans 28). La fase y el porcentaje pasan a 26 px: el texto más largo mide 492 px y deja
+  ~54 px antes del porcentaje (a 28 px tocaba el «72 %»).
+- La capa de carga se marca `LV_OBJ_FLAG_CLICKABLE` para que un toque durante la espera no
+  llegue al lector que hay debajo.
+- Capturas: `pruebas/capturas_2026-12-21/10_pantalla_inicio_016_indices.png`,
+  `11_pantalla_inicio_016_modulos.png`, `12_pantalla_inicio_016_listo.png`.
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de
