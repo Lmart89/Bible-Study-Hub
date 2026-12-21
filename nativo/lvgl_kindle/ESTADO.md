@@ -220,6 +220,39 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
   (prerelease), `BSH-LVGL-0.1.6.zip` (SHA-256
   `786e4c1ad73bc7ea2ec8035ca67f0b59b92a71225f7b93e75c9b9f0f2507428b`).
 
+### 0.1.7: cvm parado de verdad (no repinta) y powerd contento con bsh-kaf.lua
+
+- La 0.1.4 dejó cvm vivo para que powerd atendiera el botón. Pasado un rato, la biblioteca
+  (cvm) volvió a pintar sus portadas encima del lector (visto en el PW3 a las 09:34;
+  captura `_tmp/capturas/70_estado_actual_016.png`; con el demo de LVGL ya había pasado el 11 dic).
+- Solución, la misma que usa KOReader cuando detiene el framework: el lanzador hace
+  `stop lab126_gui` (cvm muere → no repinta) y arranca `bsh-kaf.lua` (LuaJIT de KOReader +
+  `liblipclua` del sistema, `/usr/lib/lua/liblipclua.so`): se registra como publisher
+  «com.lab126.kaf» con la propiedad entera `frameworkStarted=1` y descarga splash/screensaver.
+  Es lo que hace `frameworkStopped()` en `device/kindle/device.lua` de KOReader.
+  - Los blankets «splash»/«screensaver» se descargan ANTES de parar el framework: después
+    blanket ya no existe y `lipc-set-prop` colgaría.
+  - Al salir, `restaurar()` mata el ayudante y hace `start lab126_gui` (como KOReader); no
+    llama a pillow/appmgrd, el framework arranca de nuevo entero.
+  - Ojo: con cvm solo SIGSTOPpeado, `lipc.init("com.lab126.kaf")` da «unable to open lipc
+    handle» (el nombre sigue ocupado). Hay que parar lab126_gui de verdad.
+- Verificado en el PW3 (21 dic): con lab126_gui parado y bsh-kaf.lua vivo,
+  `lipc-get-prop com.lab126.kaf frameworkStarted` → 1; `lipc-set-prop -i com.lab126.powerd
+  powerButton 1` → rc 0 al instante (antes: timeout 10 s), `goingToScreenSaver 2` → pantalla
+  de reposo → `readyToSuspend` a los 60 s → SUSPENDED (SSH cae).
+- Comprobado en el PW3 con el lanzador nuevo (10:21–10:29): arranca la app con `bshlvgl` +
+  `luajit bsh-kaf.lua` (cvm ausente; `frameworkStarted=1`); tras 70 s la pantalla seguía
+  siendo el lector (sin portadas de la biblioteca). «Salir» → `salida: 0` → `start
+  lab126_gui` → splash de Kindle → cvm vuelve → biblioteca (`frameworkStarted=1`). Pero:
+  **el ayudante necesita `kill -9`**: el lanzador hace `trap "" TERM` (para no morir con la
+  señal del framework) y el luajit hijo hereda SIGTERM ignorado → `kill $KAF_PID` no lo
+  mataba, se quedaba con `com.lab126.kaf` y cvm no podía registrarse. Corregido a `kill -9`
+  y probado: tras Salir ya no queda luajit y la biblioteca vuelve.
+- Incidente del 21 dic 10:15:28: el Kindle se reinició entero justo tras relanzar la app
+  mientras `lab126_gui` estaba aún arrancando (`frameworkStarted=0` tras `start`); no se ha
+  podido confirmar la causa exacta (no hay mensaje claro en el syslog). Tras el reinicio
+  todo quedó normal; evitar relanzar mientras el framework no haya terminado de arrancar.
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de

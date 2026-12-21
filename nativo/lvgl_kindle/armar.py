@@ -79,7 +79,7 @@ PARCHE = ("    { extern void kindle_demo_letras(const lv_font_t **, const lv_fon
 # Lo que va en el paquete de una versión (lo descarga bsh-actualizar.sh de GitHub Releases).
 # Solo lo de BSH-LVGL: los otros binarios de /mnt/us/lvglprueba no se tocan al actualizar.
 PAQUETE = ["bshlvgl", "lvglprueba.sh", "bsh-actualizar.sh", "VERSION",
-           "bsh-devdescargar.lua",
+           "bsh-devdescargar.lua", "bsh-kaf.lua",
            "NotoSans-Regular.ttf", "NotoSans-Bold.ttf",
            "NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf", "NotoSerif-Italic.ttf",
            "NotoSerif-BoldItalic.ttf", "symbols.ttf", "LICENSE-symbols.txt",
@@ -264,11 +264,12 @@ def compilar():
     os.chmod(os.path.join(destino, "bsh-actualizar.sh"), 0o755)
     with open(os.path.join(destino, "VERSION"), "w", newline="\n", encoding="ascii") as s:
         s.write(version_bsh() + "\n")
-    # Descarga de devocionales del módulo nativo (la usa bsh_modulos.c con el LuaJIT de KOReader)
-    with open(os.path.join(AQUI, "bsh-devdescargar.lua"), "rb") as e:
-        lua = e.read().replace(b"\r\n", b"\n")
-    with open(os.path.join(destino, "bsh-devdescargar.lua"), "wb") as s:
-        s.write(lua)
+    # Ayudantes en Lua (LuaJIT de KOReader): descarga de devocionales y frameworkStarted
+    for aux in ("bsh-devdescargar.lua", "bsh-kaf.lua"):
+        with open(os.path.join(AQUI, aux), "rb") as e:
+            lua = e.read().replace(b"\r\n", b"\n")
+        with open(os.path.join(destino, aux), "wb") as s:
+            s.write(lua)
 
 
 def paquete():

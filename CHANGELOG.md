@@ -1,5 +1,16 @@
 # Cambios
 
+## BSH-LVGL 0.1.7 (alfa) — 2026-12-21
+
+- **Arregla que la biblioteca se pintara encima del lector:** la 0.1.4 dejó `cvm` vivo para que
+  powerd atendiera el botón de encendido, y a los minutos cvm volvía a dibujar sus portadas
+  sobre la app. Ahora el lanzador para el framework (`stop lab126_gui`, como KOReader con
+  `--framework_stop`) y arranca `bsh-kaf.lua` (LuaJIT + liblipclua): se registra como
+  `com.lab126.kaf` con `frameworkStarted=1` para que powerd siga atendiendo el botón y la
+  propiedad `powerButton` (suspensión completa). Al salir: `kill -9` del ayudante (el lanzador
+  ignora SIGTERM y el hijo lo hereda) y `start lab126_gui`.
+- Paquete: `BSH-LVGL-0.1.7.zip` de la release `bsh-lvgl-v0.1.7` (prerelease).
+
 ## BSH-LVGL 0.1.6 (alfa) — 2026-12-21
 
 - **La pantalla de inicio dura ~4 s** (antes ~1,2 s), para que se pueda ver: el porcentaje marca
