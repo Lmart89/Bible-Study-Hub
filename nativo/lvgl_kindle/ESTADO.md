@@ -172,6 +172,25 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
   `bsh-lvgl-v0.1.4` (prerelease) con `BSH-LVGL-0.1.4.zip` (SHA-256
   `0c512a1d9ffcf63cac359420643cb507ebd078359996800e676e82c5f93afc91`).
 
+### 0.1.5: pantalla de inicio con barra de carga
+
+- Al arrancar la app (y al relanzarse tras instalar una actualización o «Reiniciar») se muestra una
+  pantalla de inicio mientras carga: logo de BSH (`ic_logo_med`), título «Bible Study Hub» en
+  Noto Serif 64, subtítulo «Lectura bíblica sin conexión», barra y «BSH-LVGL 0.1.5» al pie.
+- La barra es un `lv_bar` tipo píldora: pista gris clara `0xE3E3E3`, relleno negro con degradado
+  horizontal a `0x555555`, `LV_RADIUS_CIRCLE` en las dos puntas y animación de 350 ms
+  (`anim_duration`). Debajo, el texto de la fase a la izquierda y el porcentaje a la derecha.
+- Fases: 15 % «Preparando las letras…», 32 % «Armando la pantalla…», 50 % «Abriendo la Biblia…»,
+  72 % «Buscando tu página…», 100 % «Listo». `carga_paso()` deja correr ~250 ms el
+  `lv_timer_handler()` para que avance la animación de LVGL y luego refresca. `carga_quitar()`
+  borra la capa de `lv_layer_sys()` y marca `kp_limpiar()` para que el lector salga en un refresco
+  completo.
+- La pantalla se crea después de leer los TTF pero antes de que existan `f_gr`/etc.: usa sus
+  propias fuentes (`letra(&serif_b, 64)`, `letra(&sans_r, 28)` y 26). Con las globales aún a NULL
+  caía en la Montserrat de LVGL, que no trae tildes ni «…» (salían cuadros).
+- Verificado en el PW3 capturando `/dev/fb0` en bucle cada 150 ms durante el arranque: frames con
+  32 %, 50 % y 72 % y luego el lector (`pruebas/capturas_2026-12-21/07..09_pantalla_inicio_*.png`).
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de

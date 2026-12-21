@@ -1,5 +1,13 @@
 # Cambios
 
+## BSH-LVGL 0.1.5 (alfa) — 2026-12-21
+
+- **Pantalla de inicio con barra de carga:** al arrancar la app, y al relanzarse tras instalar
+  una actualización o pulsar «Reiniciar», se muestra el logo de BSH, «Bible Study Hub», y una
+  barra tipo píldora con relleno negro degradado, fase y porcentaje de la carga (15 → 32 → 50 →
+  72 → 100 %). Al terminar se pasa al lector. La barra es un `lv_bar` redondeado, con animación.
+- Paquete: `BSH-LVGL-0.1.5.zip` de la release `bsh-lvgl-v0.1.5` (prerelease).
+
 ## BSH-LVGL 0.1.4 (alfa) — 2026-12-21
 
 - **Pantalla «Acerca de» renovada:** logo de BSH centrado y textos más grandes (todo centrado

@@ -1738,6 +1738,94 @@ int bshb_prueba(void) {
     return 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* Pantalla de inicio con barra de carga                               */
+/* ------------------------------------------------------------------ */
+
+static lv_obj_t *carga;                 /* capa de arranque, encima de todo */
+static lv_obj_t *carga_bar, *carga_fase, *carga_pct;
+
+/* La pinta ya. Se llama cuando las letras TTF ya están leídas. */
+static void carga_mostrar(void) {
+    if (carga) return;
+    carga = caja(lv_layer_sys());
+    lv_obj_set_size(carga, ancho, alto);
+    lv_obj_set_style_bg_opa(carga, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(carga, BLANCO, 0);
+
+    lv_obj_t *logo = imagen(carga, &ic_logo_med, NEGRO);
+    lv_obj_align(logo, LV_ALIGN_TOP_MID, 0, U(270));
+
+    const lv_font_t *ft = letra(&serif_b, U(64));
+    const lv_font_t *fs = letra(&sans_r, U(28));    /* propias: f_gr aún no existe aquí */
+    const lv_font_t *fp = letra(&sans_r, U(26));
+    if (!ft) ft = LV_FONT_DEFAULT;
+    if (!fs) fs = LV_FONT_DEFAULT;
+    if (!fp) fp = LV_FONT_DEFAULT;
+    lv_obj_t *tit = texto(carga, ft, "Bible Study Hub");
+    lv_obj_align(tit, LV_ALIGN_TOP_MID, 0, U(575));
+
+    lv_obj_t *sub = texto(carga, fs, "Lectura bíblica sin conexión");
+    lv_obj_set_style_text_color(sub, lv_color_hex(0x666666), 0);
+    lv_obj_align(sub, LV_ALIGN_TOP_MID, 0, U(690));
+
+    /* La barra de carga: una píldora. Pista gris muy clara y, dentro, un relleno negro con
+       un degradado suave; las puntas redondeadas las pone LV_RADIUS_CIRCLE. */
+    carga_bar = lv_bar_create(carga);
+    lv_obj_remove_style_all(carga_bar);
+    lv_obj_set_size(carga_bar, U(620), U(20));
+    lv_bar_set_range(carga_bar, 0, 100);
+    lv_bar_set_value(carga_bar, 0, LV_ANIM_OFF);
+    lv_obj_align(carga_bar, LV_ALIGN_TOP_MID, 0, U(840));
+    lv_obj_set_style_radius(carga_bar, LV_RADIUS_CIRCLE, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(carga_bar, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(carga_bar, lv_color_hex(0xE3E3E3), LV_PART_MAIN);
+    lv_obj_set_style_anim_duration(carga_bar, 350, LV_PART_MAIN);
+    lv_obj_set_style_radius(carga_bar, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_opa(carga_bar, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(carga_bar, NEGRO, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_grad_color(carga_bar, lv_color_hex(0x555555), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_grad_dir(carga_bar, LV_GRAD_DIR_HOR, LV_PART_INDICATOR);
+
+    carga_fase = texto(carga, fs, "Iniciando…");
+    lv_obj_set_style_text_color(carga_fase, lv_color_hex(0x555555), 0);
+    lv_obj_align(carga_fase, LV_ALIGN_TOP_LEFT, U(226), U(880));
+
+    carga_pct = texto(carga, fs, "0 %");
+    lv_obj_set_style_text_color(carga_pct, lv_color_hex(0x555555), 0);
+    lv_obj_align(carga_pct, LV_ALIGN_TOP_RIGHT, -U(226), U(880));
+
+    lv_obj_t *ver = texto(carga, fp, "BSH-LVGL " BSH_VERSION);
+    lv_obj_set_style_text_color(ver, lv_color_hex(0x888888), 0);
+    lv_obj_align(ver, LV_ALIGN_BOTTOM_MID, 0, -U(70));
+
+    lv_refr_now(NULL);          /* que se vea la pantalla de inicio cuanto antes */
+}
+
+/* Cambia la fase y avanza la barra; deja correr la animación de LVGL un momento. */
+static void carga_paso(int pct, const char *fase) {
+    if (!carga) return;
+    if (fase) lv_label_set_text(carga_fase, fase);
+    char b[16];
+    snprintf(b, sizeof b, "%d %%", pct);
+    lv_label_set_text(carga_pct, b);
+    lv_bar_set_value(carga_bar, pct, LV_ANIM_ON);
+    for (int i = 0; i < 26; i++) {            /* ~250 ms (la animación dura 350 ms) */
+        lv_timer_handler();
+        struct timespec ts = {0, 10000000L};
+        nanosleep(&ts, NULL);
+    }
+    lv_refr_now(NULL);
+}
+
+static void carga_quitar(void) {
+    if (!carga) return;
+    lv_obj_delete(carga);
+    carga = NULL;
+    carga_bar = carga_fase = carga_pct = NULL;
+    kp_limpiar();               /* el primer cuadro del lector: completo */
+}
+
 void bshb_crear(void (*al_salir)(lv_event_t *)) {
     cb_salir = al_salir;
     lv_display_t *disp = lv_display_get_default();
@@ -1753,6 +1841,8 @@ void bshb_crear(void (*al_salir)(lv_event_t *)) {
     cargar_ttf(&sans_b, "NotoSans-Bold.ttf");
     cargar_ttf(&free_serif, "/mnt/us/koreader/fonts/freefont/FreeSerif.ttf");
     if (!sans_b.d) sans_b = sans_r;
+    carga_mostrar();
+    carga_paso(15, "Preparando las letras…");
     f_ui = letra_ui(&sans_r, 32);
     f_ui_b = letra_ui(&sans_b, 32);
     f_peq = letra_ui(&sans_r, 26);
@@ -1782,6 +1872,7 @@ void bshb_crear(void (*al_salir)(lv_event_t *)) {
         ((lv_font_t *)f_gr_b)->fallback = sim_chica;
     }
     fprintf(stderr, "bsh: letras listas\n");
+    carga_paso(32, "Armando la pantalla…");
 
     lv_obj_t *scr = lv_screen_active();
     lv_obj_remove_style_all(scr);
@@ -1798,11 +1889,14 @@ void bshb_crear(void (*al_salir)(lv_event_t *)) {
     lv_obj_align(pie_lbl, LV_ALIGN_BOTTOM_MID, 0, -U(14));
 
     fprintf(stderr, "bsh: pantalla armada\n");
+    carga_paso(50, "Abriendo la Biblia…");
     if (!abrir_biblia()) {
         lv_label_set_text(ref_lbl, "Sin Biblia");
         lv_label_set_text(pie_lbl, "No encuentro la Biblia de BSH (bsh-touch)");
+        carga_quitar();
         return;
     }
+    carga_paso(72, "Buscando tu página…");
     leer_posicion();
     if (aj.libro < 1 || aj.libro > 66) aj.libro = 43;
     if (aj.cap < 1 || aj.cap > n_caps[aj.libro]) aj.cap = 1;
@@ -1810,4 +1904,6 @@ void bshb_crear(void (*al_salir)(lv_event_t *)) {
     abrir_capitulo(aj.libro, aj.cap, 0);
     bt_ir_pagina(lector, pag);
     poner_pie();
+    carga_paso(100, "Listo");
+    carga_quitar();
 }
