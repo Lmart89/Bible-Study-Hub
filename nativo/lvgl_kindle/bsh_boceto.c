@@ -1387,6 +1387,14 @@ static void abrir_ficha(void) {
     fic_dibujar();
 }
 
+/* Abre la ficha de Ajustes de lectura en una sección concreta (0 = Biblia, 1 = Otros módulos).
+   La usa la opción «Ajustes de lectura...» del menú ⋮ del devocional (bsh_modulos.c). */
+void abrir_ajustes_lectura(int seccion) {
+    fic_sec = seccion ? 1 : 0;
+    fic_vista = 0;
+    fic_dibujar();
+}
+
 /* ------------------------------------------------------------------ */
 /* Panel lateral                                                       */
 /* ------------------------------------------------------------------ */

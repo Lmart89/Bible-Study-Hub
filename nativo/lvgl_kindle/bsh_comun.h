@@ -13,7 +13,7 @@ extern int ancho, alto;
 #define ALTO_BARRA U(110)
 /* versión de BSH-LVGL: la muestra «Acerca de» y la compara con GitHub; armar.py la copia a
    salida/lvglprueba/VERSION para bsh-actualizar.sh */
-#define BSH_VERSION "0.1.7"
+#define BSH_VERSION "0.1.8"
 
 extern const char *LIBROS[66];
 extern const lv_font_t *f_ui, *f_ui_b, *f_ref, *f_peq, *f_tit;
@@ -58,6 +58,8 @@ void estilo_texto_mod(BtEstilo *e);
 void colocar_vista(lv_obj_t *o, int alto_pie);
 /* una letra Noto Sans nueva (negrita o normal), en px de la pantalla de 1072; NULL si falla */
 const lv_font_t *fuente_sans(int px_1072, int negrita);
+/* ficha de Ajustes de lectura en una sección: 0 = Biblia, 1 = Otros módulos (bsh_boceto.c) */
+void abrir_ajustes_lectura(int seccion);
 
 /* el pasaje del lector: verso 0 = ninguno elegido (todo el capítulo) */
 void pasaje_actual(int *libro, int *cap, int *verso);

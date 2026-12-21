@@ -2992,7 +2992,7 @@ static void dev_menu_elegido(int i) {
         dev_ocultar_lecturas = !dev_ocultar_lecturas;
         if (dev_clave[0]) dev_mostrar_dia(dev_clave);
     } else if (i == 4) {
-        abrir_ajustes_avanzados();
+        abrir_ajustes_lectura(1);     /* ficha de lectura, sección «Otros módulos» */
     }
 }
 

@@ -1,5 +1,13 @@
 # Cambios
 
+## BSH-LVGL 0.1.8 (alfa) — 2026-12-21
+
+- **«Ajustes de lectura...» del menú ⋮ del devocional:** antes llevaba a los Ajustes avanzados del
+  sistema; ahora abre la ficha de **Ajustes de lectura** directamente en la sección **Otros
+  módulos** (nueva `abrir_ajustes_lectura(seccion)` en `bsh_boceto.c`). «Listo» cierra y vuelve
+  al devocional del día.
+- Paquete: `BSH-LVGL-0.1.8.zip` de la release `bsh-lvgl-v0.1.8` (prerelease).
+
 ## BSH-LVGL 0.1.7 (alfa) — 2026-12-21
 
 - **Arregla que la biblioteca se pintara encima del lector:** la 0.1.4 dejó `cvm` vivo para que

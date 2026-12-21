@@ -253,6 +253,19 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
   podido confirmar la causa exacta (no hay mensaje claro en el syslog). Tras el reinicio
   todo quedó normal; evitar relanzar mientras el framework no haya terminado de arrancar.
 
+### 0.1.8: «Ajustes de lectura...» del menú ⋮ del devocional va a la ficha (sección Otros módulos)
+
+- Antes: `dev_menu_elegido()` (bsh_modulos.c) llamaba a `abrir_ajustes_avanzados()`; por eso la
+  opción «Ajustes de lectura...» del menú de 3 puntos llevaba a los Ajustes avanzados del sistema.
+- Ahora: nueva función pública `abrir_ajustes_lectura(int seccion)` en `bsh_boceto.c` (declarada
+  en `bsh_comun.h`): `fic_sec = seccion ? 1 : 0; fic_vista = 0; fic_dibujar();`. El menú del
+  devocional llama con `1` (Otros módulos).
+- Probado en el PW3 (0.1.8): ⋮ del devocional → «Ajustes de lectura...» → la ficha «Ajustes de
+  lectura» sale con la píldora **Otros módulos** resaltada y el texto «Se verá en comentarios,
+  diccionarios y notas»; «Listo» cierra y vuelve al devocional del día.
+  Capturas: `pruebas/capturas_2026-12-21/17_menu_devocional_018.png`,
+  `18_ajustes_lectura_otros_modulos_018.png`, `19_tras_listo_018.png`.
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de
