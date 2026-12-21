@@ -156,7 +156,21 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
   2026-12-21 descargado (Entrégale tu corazón a Dios)», archivo 2026-12-21.lua (2666 bytes) y
   pantalla con el día 21 (`pruebas/capturas_2026-12-21/02_devocional_hoy.png`). `armar.py` copia
   el .lua a salida/lvglprueba y lo añade al ZIP.
-- `BSH_VERSION` = **0.1.4**. Esta versión aún no está subida a GitHub (ni release).
+- **Actualización desde la app verificada (0.1.3 → 0.1.4, 21 dic):** en el PW3 se puso `VERSION`
+  en 0.1.3 (simulando una instalación anterior) y en Ajustes avanzados → «Comprobar actualizaciones»
+  → log `installed: 0.1.3 / latest: 0.1.4 / A newer version is available: 0.1.4` y la fila pasa a
+  «Nueva 0.1.4» (captura 04). Tocando otra vez: `downloading BSH-LVGL-0.1.4.zip` → respaldo
+  `bsh-anterior.tgz` → «BSH-LVGL updated to 0.1.4.» → la app se relanza con el binario nuevo
+  (mismo PID por execl; el log muestra el arranque) → `VERSION` 0.1.4 y md5 de bshlvgl
+  `f746a37eb3d788db97768d8fbef5a63b` (el del ZIP y el desplegado). Otra comprobación →
+  `installed: 0.1.4 / latest: 0.1.4 / up to date` → «Al día» (captura 06). Capturas:
+  `pruebas/capturas_2026-12-21/04_actualizacion_disponible.png`, `05_lector_tras_actualizar.png`,
+  `06_al_dia.png`. Procedimiento para las próximas versiones: subir la release a GitHub y repetir
+  esta prueba en la app, dejando antes `VERSION` con la versión anterior si ya está instalada la
+  nueva.
+- `BSH_VERSION` = **0.1.4**. Publicada en GitHub: commit `a04ed0e` (main) + release
+  `bsh-lvgl-v0.1.4` (prerelease) con `BSH-LVGL-0.1.4.zip` (SHA-256
+  `0c512a1d9ffcf63cac359420643cb507ebd078359996800e676e82c5f93afc91`).
 
 ### Cómo se verificó
 
