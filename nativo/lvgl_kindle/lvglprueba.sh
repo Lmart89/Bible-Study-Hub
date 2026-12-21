@@ -46,8 +46,14 @@ if pidof awesome >/dev/null 2>&1; then
         killall -STOP JunoStatusBarDriver 2>/dev/null
     fi
     # PW3 (5.16): cvm repinta las portadas de la biblioteca encima de la app
-    # aunque awesome esté pausado, así que también se pausa.
-    if pidof cvm >/dev/null 2>&1; then
+    # aunque awesome esté pausado, así que también se pausa. PERO con cvm parado
+    # powerd espera 10 s a com.lab126.kaf «frameworkStarted», cree que la pantalla
+    # de arranque sigue puesta («Splash screen is on») e ignora el botón de
+    # encendido y la propiedad powerButton: el Kindle no llegaba a suspenderse.
+    # BSH-LVGL lo deja corriendo, como KOReader (STOP_FRAMEWORK=no): así powerd
+    # atiende el botón, manda goingToScreenSaver y hace SCREEN SAVER →
+    # READY TO SUSPEND → SUSPENDED (se apaga la luz y suspende el sistema).
+    if [ "${BIN}" != "bshlvgl" ] && pidof cvm >/dev/null 2>&1; then
         killall -STOP cvm 2>/dev/null
     fi
 elif pidof cvm >/dev/null 2>&1; then

@@ -1,0 +1,10 @@
+zig-mark-neg-black.svg: logotipo oficial de Zig (https://github.com/ziglang/logo).
+Licencia: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+Se usa sin modificar (solo se rasteriza a blanco y negro para la pantalla electrónica).
+
+# Official Zig Project Logo
+
+Licensed under the Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+A different license applies to the mascots.
+
+## Main Logo

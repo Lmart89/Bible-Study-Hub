@@ -178,6 +178,12 @@ static const lv_font_t *letra_ui(Ttf *t, int px_1072) {
     return f ? f : LV_FONT_DEFAULT;
 }
 
+/* Letra Noto Sans propia para una pantalla concreta (p. ej. «Acerca de»), en px de 1072.
+   Crea un lv_font nuevo (tiny_ttf) o NULL si la letra no está cargada. */
+const lv_font_t *fuente_sans(int px_1072, int negrita) {
+    return letra(negrita ? &sans_b : &sans_r, U(px_1072));
+}
+
 /* ------------------------------------------------------------------ */
 /* Estado y ajustes                                                    */
 /* ------------------------------------------------------------------ */

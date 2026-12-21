@@ -2788,6 +2788,68 @@ static void dev_mostrar_dia(const char *clave) {
     dev_liberar_dia(&d);
 }
 
+static void wifi_leer(int *encendido, char *estado, size_t n);
+
+/* Deja el Wi-Fi listo para bajar: si está apagado lo enciende y espera a que conecte. */
+static int dev_preparar_wifi(void) {
+    int en = -1;
+    char estado[32] = "";
+    wifi_leer(&en, estado, sizeof estado);
+    if (en == 0) {
+        system("lipc-set-prop com.lab126.wifid enable 1 >/dev/null 2>&1");
+        for (int i = 0; i < 30; i++) {          /* hasta ~15 s */
+            struct timespec ts = {0, 500000000L};
+            nanosleep(&ts, NULL);
+            wifi_leer(&en, estado, sizeof estado);
+            if (!strcmp(estado, "CONNECTED")) break;
+        }
+    }
+    return !strcmp(estado, "CONNECTED");
+}
+
+/* Descarga (o vuelve a descargar) un día con bsh-devdescargar.lua: usa el LuaJIT y los módulos
+   de KOReader y el código de BSH táctil. Devuelve 1 si ok (título en tit), o 0 y el error. */
+static int dev_descargar(const char *carpeta, const char *clave, int forzar,
+                         char *tit, size_t tn, char *err, size_t en) {
+    char cmd[1024];
+    if (tit && tn) tit[0] = 0;
+    if (err && en) err[0] = 0;
+    if (!dev_preparar_wifi()) {
+        if (err && en) snprintf(err, en, "sin Wi-Fi");
+        return 0;
+    }
+    snprintf(cmd, sizeof cmd,
+             "cd /mnt/us/lvglprueba 2>/dev/null; /mnt/us/koreader/luajit bsh-devdescargar.lua '%s' '%s' %d 2>&1 | tail -n 1",
+             carpeta, clave && clave[0] ? clave : "-", forzar ? 1 : 0);
+    FILE *p = popen(cmd, "r");
+    if (!p) {
+        if (err && en) snprintf(err, en, "no se pudo lanzar la descarga");
+        return 0;
+    }
+    char lin[700] = "";
+    int ok = 0;
+    if (fgets(lin, sizeof lin, p)) {
+        size_t l = strlen(lin);
+        while (l && (lin[l - 1] == '\n' || lin[l - 1] == '\r')) lin[--l] = 0;
+        if (!strncmp(lin, "OK\t", 3)) {
+            char *c1 = strchr(lin + 3, '\t');
+            if (c1) *c1++ = 0;
+            char *c2 = c1 ? strchr(c1, '\t') : NULL;
+            if (c2) *c2 = 0;
+            if (tit && tn) snprintf(tit, tn, "%s", c1 ? c1 : "");
+            ok = 1;
+        } else if (!strncmp(lin, "ERR\t", 4)) {
+            if (err && en) snprintf(err, en, "%s", lin + 4);
+        } else if (err && en) {
+            snprintf(err, en, "%s", lin[0] ? lin : "sin respuesta de la descarga");
+        }
+    } else if (err && en) {
+        snprintf(err, en, "sin respuesta de la descarga");
+    }
+    pclose(p);
+    return ok;
+}
+
 static void dev_fuente_tocada(lv_event_t *e) { dev_abrir_fuente((int)(intptr_t)lv_event_get_user_data(e)); }
 
 static void dev_mostrar_lista(void) {
@@ -2846,14 +2908,29 @@ static void dev_mostrar_lista(void) {
 
 static void dev_abrir_fuente(int i) {
     if (i < 0 || i >= n_fuentes) return;
-    DevFuente *f = &dev_fuentes[i];
-    if (!f->n_dias) { avisar("No hay devocionales guardados en esta fuente"); return; }
     dev_i = i;
     char hoy[16];
     hoy_clave(hoy, sizeof hoy);
-    const char *clave = f->dias[0];
-    for (int j = 0; j < f->n_dias; j++) if (!strcmp(f->dias[j], hoy)) { clave = f->dias[j]; break; }
-    dev_mostrar_dia(clave);
+    DevFuente *f = &dev_fuentes[i];
+    int hay = 0;
+    for (int j = 0; j < f->n_dias; j++) if (!strcmp(f->dias[j], hoy)) { hay = 1; break; }
+    if (hay) { dev_mostrar_dia(hoy); return; }
+    /* El día de hoy no está guardado: se descarga (lo que hacía BSH táctil, ahora también aquí). */
+    char carpeta[128], tit[300] = "", err[300] = "";
+    snprintf(carpeta, sizeof carpeta, "%s", f->dir);
+    avisar("Descargando el devocional de hoy…");
+    lv_refr_now(NULL);
+    int ok = dev_descargar(carpeta, hoy, 0, tit, sizeof tit, err, sizeof err);
+    dev_scan();
+    for (int j = 0; j < n_fuentes; j++) if (!strcmp(dev_fuentes[j].dir, carpeta)) { dev_i = j; break; }
+    if (!ok) {
+        fprintf(stderr, "devocional: no se pudo descargar el de %s: %s\n", hoy, err);
+        avisar("No se pudo descargar el devocional de hoy");
+        return;
+    }
+    fprintf(stderr, "devocional: %s descargado (%s)\n", hoy, tit);
+    dev_mostrar_dia(hoy);
+    avisar("Devocional de hoy descargado");
 }
 
 static void dev_dia_elegido(int i) {
@@ -2894,7 +2971,23 @@ static void dev_menu_elegido(int i) {
     } else if (i == 1) {
         if (idx > 0) dev_mostrar_dia(f->dias[idx - 1]);
     } else if (i == 2) {
-        if (dev_clave[0]) dev_mostrar_dia(dev_clave);
+        /* «Volver a descargar este día»: baja otra vez ese día (no solo lo relee). */
+        if (dev_clave[0] && dev_i >= 0 && dev_i < n_fuentes) {
+            char carpeta[128], tit[300] = "", err[300] = "";
+            snprintf(carpeta, sizeof carpeta, "%s", dev_fuentes[dev_i].dir);
+            avisar("Descargando el devocional…");
+            lv_refr_now(NULL);
+            if (dev_descargar(carpeta, dev_clave, 1, tit, sizeof tit, err, sizeof err)) {
+                fprintf(stderr, "devocional: %s descargado (%s)\n", dev_clave, tit);
+                dev_scan();
+                for (int j = 0; j < n_fuentes; j++) if (!strcmp(dev_fuentes[j].dir, carpeta)) { dev_i = j; break; }
+                dev_mostrar_dia(dev_clave);
+                avisar("Devocional descargado");
+            } else {
+                fprintf(stderr, "devocional: no se pudo descargar %s: %s\n", dev_clave, err);
+                avisar("No se pudo descargar el devocional");
+            }
+        }
     } else if (i == 3) {
         dev_ocultar_lecturas = !dev_ocultar_lecturas;
         if (dev_clave[0]) dev_mostrar_dia(dev_clave);
@@ -3263,8 +3356,21 @@ static void conf_actualizar(void) {
 
 static void act_olvidar(lv_event_t *e) { (void)e; act_lbl = NULL; }
 
+/* Fila centrada con un logotipo a la izquierda y su texto (para «Acerca de»). Va en conf_lista. */
+static lv_obj_t *fila_con_logo(const lv_image_dsc_t *ic, const char *t, const lv_font_t *f) {
+    lv_obj_t *fila = caja(conf_lista);
+    lv_obj_set_size(fila, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(fila, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(fila, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(fila, U(18), 0);
+    imagen(fila, ic, NEGRO);
+    texto(fila, f, t);
+    return fila;
+}
+
 static void conf_nativa(const char *resumen) {
     lv_obj_clean(conf_lista);
+    lv_obj_set_height(conf_lista, LV_SIZE_CONTENT);   /* «Acerca de» la pone a pantalla completa */
     lv_obj_set_style_pad_all(conf_lista, 0, 0);
     lv_obj_set_style_pad_row(conf_lista, 0, 0);
     if (conf_vista == 0) {
@@ -3339,36 +3445,67 @@ static void conf_nativa(const char *resumen) {
         snprintf(pv, sizeof pv, "%s", PANT_REPOSO_IMG[pant_reposo_img]);
         conf_fila("\uf108", "Personalizar pantalla de reposo", pv, 1, "pant_reposo_img");
     } else {
+        /* «Acerca de»: letra más grande, logo de BSH centrado y créditos con sus logotipos */
+        static const lv_font_t *a_tit, *a_sub, *a_txt, *a_peq;
+        if (!a_txt) {
+            a_tit = fuente_sans(57, 1);
+            a_sub = fuente_sans(35, 0);
+            a_txt = fuente_sans(33, 0);
+            a_peq = fuente_sans(29, 0);
+            if (!a_tit) a_tit = f_tit_s;
+            if (!a_sub) a_sub = f_ui;
+            if (!a_txt) a_txt = f_ui;
+            if (!a_peq) a_peq = f_sec;
+        }
         lv_obj_set_flex_flow(conf_lista, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_flex_align(conf_lista, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_t *sp = caja(conf_lista);
-        lv_obj_set_size(sp, U(10), U(20));
-        lv_obj_t *logo = imagen(conf_lista, &ic_logo, NEGRO);
-        lv_obj_set_style_margin_bottom(logo, U(16), 0);
-        lv_obj_t *nom = texto(conf_lista, f_tit_s, "Bible Study Hub");
-        lv_obj_t *ver = texto(conf_lista, f_gr, "Versión " BSH_VERSION " alfa");
-        lv_obj_set_style_margin_top(ver, U(8), 0);
-        lv_obj_t *lema = texto(conf_lista, f_gr, "Estudio bíblico sin conexión para Kindle. Hecho en C con LVGL, sin KOReader.");
-        lv_obj_set_width(lema, U(860));
+        /* centrado horizontal y vertical: el contenido ocupa toda el área bajo la barra */
+        lv_obj_set_height(conf_lista, LV_PCT(100));
+        lv_obj_set_flex_align(conf_lista, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_bottom(conf_lista, U(34), 0);
+
+        /* el logo de BSH, centrado y grande */
+        lv_obj_t *logo = imagen(conf_lista, &ic_logo_med, NEGRO);
+        lv_obj_set_style_margin_bottom(logo, U(6), 0);
+        texto(conf_lista, a_tit, "Bible Study Hub");
+        lv_obj_t *ver = texto(conf_lista, a_sub, "Versión " BSH_VERSION " alfa");
+        lv_obj_set_style_margin_top(ver, U(2), 0);
+        lv_obj_t *lema = texto(conf_lista, a_txt,
+                               "Estudio bíblico sin conexión para Kindle.\nHecho en C con LVGL, sin KOReader.");
+        lv_obj_set_width(lema, U(960));
         lv_label_set_long_mode(lema, LV_LABEL_LONG_MODE_WRAP);
         lv_obj_set_style_text_align(lema, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_text_line_space(lema, U(8), 0);
-        lv_obj_set_style_margin_top(lema, U(18), 0);
-        lv_obj_t *gh = texto(conf_lista, f_gr, "github.com/Lmart89/Bible-Study-Hub");
-        lv_obj_set_style_margin_top(gh, U(14), 0);
-        lv_obj_set_style_margin_bottom(gh, U(18), 0);
+        lv_obj_set_style_margin_top(lema, U(16), 0);
+
+        /* GitHub: su logotipo delante del enlace */
+        lv_obj_t *gh = fila_con_logo(&ic_github, "github.com/Lmart89/Bible-Study-Hub", a_txt);
+        lv_obj_set_style_margin_top(gh, U(22), 0);
+
+        /* créditos a Zig Team, con su logotipo */
+        lv_obj_t *z = fila_con_logo(&ic_zig, "Hecho con Zig · gracias al Zig Team", a_txt);
+        lv_obj_set_style_margin_top(z, U(20), 0);
+        lv_obj_t *zl = texto(conf_lista, a_peq, "ziglang.org · logotipo CC BY-SA 4.0");
+        lv_obj_set_style_margin_top(zl, U(4), 0);
+
+        /* separador y detalles técnicos */
+        lv_obj_t *sep = caja(conf_lista);
+        lv_obj_set_size(sep, U(700), U(3));
+        lv_obj_set_style_bg_opa(sep, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(sep, NEGRO, 0);
+        lv_obj_set_style_margin_top(sep, U(24), 0);
+        lv_obj_set_style_margin_bottom(sep, U(16), 0);
+
         char b[256];
         snprintf(b, sizeof b, "Módulos: %s", resumen);
-        texto(conf_lista, f_gr, b);
-        texto(conf_lista, f_gr, "Carpeta de módulos: " DATOS);
-        texto(conf_lista, f_gr, "Formato de módulos: 1");
+        texto(conf_lista, a_peq, b);
+        texto(conf_lista, a_peq, "Carpeta de módulos: " DATOS);
+        texto(conf_lista, a_peq, "Formato de módulos: 1");
         snprintf(b, sizeof b, "SQLite: %s", sqlite3_libversion());
-        texto(conf_lista, f_gr, b);
+        texto(conf_lista, a_peq, b);
         snprintf(b, sizeof b, "LVGL: %d.%d.%d", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
-        texto(conf_lista, f_gr, b);
-        lv_obj_t *z = texto(conf_lista, f_peq, "Hecho con Zig · ziglang.org");
-        lv_obj_set_style_margin_top(z, U(20), 0);
-        texto(conf_lista, f_peq, "Apoya el proyecto en ko-fi.com/lmart89");
+        texto(conf_lista, a_peq, b);
+        lv_obj_t *k = texto(conf_lista, a_txt, "Apoya el proyecto en ko-fi.com/lmart89");
+        lv_obj_set_style_margin_top(k, U(20), 0);
     }
     lista_pag_actualizar(&conf_lp);
     lista_pag_ir(&conf_lp, 0);

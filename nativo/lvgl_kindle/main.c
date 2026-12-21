@@ -331,8 +331,9 @@ static void reabrir_entradas(const char *por) {
     if (tactil_lv) lv_indev_reset(tactil_lv, NULL);
 }
 
-/* Lee los botones. Las teclas de la cruceta van a LVGL; Atrás, Inicio y
-   cualquier otra (el encendido del PW3/PW4) cierran la app. */
+/* Lee los botones que no son el táctil. La cruceta va a LVGL; el botón de encendido entra (o
+   sale) de la suspensión de la app; otras teclas (sin táctil, K4) cierran la app. */
+static void entrar_suspension(void);
 static int leer_botones(void) {
     int salir = 0;
     struct input_event ev;
@@ -340,10 +341,16 @@ static int leer_botones(void) {
         if (es_tactil[i] || !(ent[i].revents & POLLIN)) continue;
         while (read(ent[i].fd, &ev, sizeof ev) == sizeof ev) {
             if (ev.type != EV_KEY || ev.value == 2) continue; /* 2 = autorrepetición */
-            /* El botón de encendido (y la tapa) son de powerd: la app sigue abierta y pinta su
-               pantalla de reposo (escuchar_powerd). En el PW3/PW4 (táctil) ningún otro botón
-               la cierra: se sale con Más → Salir de KAP. */
-            if (fd_powerd >= 0 && (ev.code == KEY_POWER || fd_tactil >= 0)) continue;
+            /* El botón de encendido entra en la suspensión de la app aquí mismo, aunque powerd
+               ignore el botón y no mande goingToScreenSaver. También sirve si murió el proceso
+               de lipc-wait-event (antes, en ese caso, la tecla 116 cerraba la app). */
+            if (ev.code == KEY_POWER) {
+                if (ev.value == 1) entrar_suspension();
+                continue;
+            }
+            /* En el PW3/PW4 (táctil), con powerd escuchando, ningún otro botón cierra la app:
+               se sale con el panel → Salir. */
+            if (fd_powerd >= 0 && fd_tactil >= 0) continue;
             uint32_t t = traducir(ev.code);
             if (t) encolar(t, ev.value == 1);
             else if (ev.value == 1) {
@@ -393,30 +400,43 @@ void bshb_dormir(int si);   /* bsh_boceto.c */
 void kapb_dormir(int si);   /* kap_boceto.c */
 #endif
 
+/* Entrar y salir de la suspensión de la app. Se usan con los eventos de powerd y también con
+   el botón de encendido leído directamente de event0: powerd ignora el botón si cree que la
+   pantalla de arranque está puesta («Splash screen is on»), si preventScreenSaver está activo
+   o si dos pulsaciones llegan a menos de 2 s; la app tiene que obedecerlo igualmente. */
+static void entrar_suspension(void) {
+    if (dormido) return;
+    kp_esperar();        /* que no choque con un refresco que aún va */
+#ifdef KAPBOCETO
+    kapb_dormir(1);
+#endif
+#ifdef BSHLVGL
+    bshb_dormir(1);
+#endif
+    lv_refr_now(NULL);   /* se pinta ya, una vez; mientras duerme no se refresca nada */
+    kp_esperar();        /* y que termine entero antes de que el Kindle se duerma */
+    dormido = 1;
+    fprintf(stderr, "reposo: pantalla de suspension\n");
+}
+
+static void salir_suspension(void) {
+    if (!dormido) return;
+    dormido = 0;
+    reabrir_entradas("al despertar");
+#ifdef KAPBOCETO
+    kapb_dormir(0);
+#endif
+#ifdef BSHLVGL
+    bshb_dormir(0);
+#endif
+    lv_display_trigger_activity(lv_display_get_default());   /* la inactividad cuenta desde ahora */
+    fprintf(stderr, "reposo: despierto\n");
+}
+
 static void evento_powerd(const char *l) {
     fprintf(stderr, "powerd: %s\n", l);
-    if (!strncmp(l, "goingToScreenSaver", 18) && !dormido) {
-        kp_esperar();        /* que no choque con un refresco que aún va */
-#ifdef KAPBOCETO
-        kapb_dormir(1);
-#endif
-#ifdef BSHLVGL
-        bshb_dormir(1);
-#endif
-        lv_refr_now(NULL);   /* se pinta ya, una vez; mientras duerme no se refresca nada */
-        kp_esperar();        /* y que termine entero antes de que el Kindle se duerma */
-        dormido = 1;
-    } else if (!strncmp(l, "outOfScreenSaver", 16) && dormido) {
-        dormido = 0;
-        reabrir_entradas("al despertar");
-#ifdef KAPBOCETO
-        kapb_dormir(0);
-#endif
-#ifdef BSHLVGL
-        bshb_dormir(0);
-#endif
-        lv_display_trigger_activity(NULL);   /* el cierre por inactividad cuenta desde ahora */
-    }
+    if (!strncmp(l, "goingToScreenSaver", 18)) entrar_suspension();
+    else if (!strncmp(l, "outOfScreenSaver", 16)) salir_suspension();
 }
 
 static lv_font_t *cargar_ttf(const char *ruta, int tam) {
@@ -683,11 +703,17 @@ int main(void) {
         if (poll(ent, n_poll, dormido ? -1 : (int)espera) > 0) {
             if (fd_powerd >= 0 && (ent[n_ent].revents & (POLLIN | POLLHUP))) leer_powerd();
             if (dormido) {
-                /* los toques y botones con la tapa cerrada no cuentan */
-                struct input_event basura;
+                /* dormida: los toques no cuentan; el botón de encendido despierta (aunque powerd
+                   no mande outOfScreenSaver) */
+                int despertar = 0;
+                struct input_event ev;
                 for (int i = 0; i < n_ent; i++)
                     if (ent[i].revents & POLLIN)
-                        while (read(ent[i].fd, &basura, sizeof basura) == sizeof basura) {}
+                        while (read(ent[i].fd, &ev, sizeof ev) == sizeof ev)
+                            if (!es_tactil[i] && ev.type == EV_KEY && ev.code == KEY_POWER &&
+                                ev.value == 1)
+                                despertar = 1;
+                if (despertar) salir_suspension();
                 continue;
             }
             /* una entrada que desapareció o falló: se vuelven a abrir todas */
@@ -714,7 +740,7 @@ int main(void) {
                     lv_indev_read(tactil);
                 }
         }
-        if (lv_display_get_inactive_time(disp) > MINUTOS_INACTIVO * 60 * 1000) {
+        if (!dormido && lv_display_get_inactive_time(disp) > MINUTOS_INACTIVO * 60 * 1000) {
             fprintf(stderr, "%d min sin tocar: salgo\n", MINUTOS_INACTIVO);
             break;
         }

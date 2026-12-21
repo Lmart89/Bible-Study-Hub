@@ -1,5 +1,21 @@
 # Cambios
 
+## BSH-LVGL 0.1.4 (alfa) — 2026-12-21
+
+- **Pantalla «Acerca de» renovada:** logo de BSH centrado y textos más grandes (todo centrado
+  horizontal y verticalmente), enlace de GitHub con su logotipo y créditos al Zig Team con el
+  logotipo oficial de Zig (CC BY-SA 4.0).
+- **Suspensión completa:** el lanzador ya no pausa `cvm` en firmware 5.x (como KOReader); con cvm
+  pausado, powerd se quedaba en «Splash screen is on» e ignoraba el botón de encendido, y la app
+  solo pintaba su pantalla de reposo sin apagar la luz ni el sistema. Ahora el botón (o
+  `powerButton`) llega a SCREEN SAVER → READY TO SUSPEND → SUSPENDED; la app sigue atendiendo
+  `KEY_POWER` directamente.
+- **Devocional del día desde la app nativa:** al abrir una fuente sin el día de hoy lo descarga
+  (feed → API de ODB → `<clave>.lua`, mismo formato que BSH táctil) con el LuaJIT y los módulos de
+  KOReader, y enciende el Wi‑Fi si hace falta. «Volver a descargar este día» ahora descarga de
+  verdad.
+- Paquete: `BSH-LVGL-0.1.4.zip` de la release `bsh-lvgl-v0.1.4` (prerelease).
+
 ## BSH-LVGL 0.1.3 (alfa) — 2026-12-20
 
 **Bible Study Hub nativo**: el port de la app a C + LVGL 9.6 + SQLite, **sin KOReader**. El código y las

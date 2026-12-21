@@ -24,6 +24,8 @@ RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 APP = os.path.join(RAIZ, "bible_study_hub", "biblestudyhub", "app")
 EBB = os.path.join(APP, "data", "biblias", "rv1960.ebb")
 SVGS = os.path.join(APP, "iconos")
+# Logotipo de Zig (ziglang/logo, CC BY-SA 4.0): no está en los iconos de BSH; va aparte.
+ZIGSVG = os.path.join(AQUI, "iconos", "zig-mark-neg-black.svg")
 
 # nombre en C, archivo SVG, ancho, alto (px en 1072)
 ICONOS = [
@@ -41,6 +43,10 @@ ICONOS = [
     ("ic_ayuda", "ayuda.svg", 48, 48),
     ("ic_cita", "cita.svg", 48, 48),
     ("ic_puntos", "puntos.svg", 48, 48),
+    # «Acerca de»: GitHub (icono de BSH), logo de BSH más grande y logotipo de Zig
+    ("ic_github", "github.svg", 60, 60),
+    ("ic_logo_med", "logo.svg", 252, 252),   # 10 % menos que los 280 de la 0.1.4
+    ("ic_zig", ZIGSVG, 66, 60),
 ]
 
 
@@ -212,7 +218,20 @@ def subcaminos(d):
                 actual.append((px, py))
             x, y = ps[-1]
         elif c == "A":
-            rx, ry, rot, grande, barrido, nx, ny = (num() for _ in range(7))
+            rx, ry, rot = num(), num(), num()
+            # Los indicadores de arco (grande, barrido) pueden venir pegados al número
+            # siguiente: en github.svg «… 0 0016 8» es grande=0, barrido=0, x=16, y=8.
+            if len(fichas[i]) > 1 and fichas[i][0] in "01" and fichas[i][1] in "01":
+                tok = fichas[i]
+                grande, barrido = int(tok[0]), int(tok[1])
+                resto = tok[2:]
+                if resto:
+                    fichas[i] = resto
+                else:
+                    del fichas[i]
+            else:
+                grande, barrido = int(num()), int(num())
+            nx, ny = num(), num()
             if rel:
                 nx, ny = x + nx, y + ny
             actual.extend(arco(x, y, rx, ry, rot, int(grande), int(barrido), nx, ny))
@@ -276,6 +295,11 @@ def mascara(ruta, w, h):
                         extremos = q if redondo else q[1:-1]
                         for px, py in extremos:
                             dib.ellipse((px - r, py - r, px + r, py + r), fill=trazo)
+        elif tag == "polygon":
+            ps = numeros(el.get("points"))
+            pts = [(ps[i], ps[i + 1]) for i in range(0, len(ps) - 1, 2)]
+            if relleno is not None and len(pts) > 2:
+                dib.polygon([P(*p) for p in pts], fill=relleno)
     return img.resize((w, h), Image.BOX)
 
 
@@ -286,7 +310,8 @@ def iconos(obj):
     hdr = ['/* Generado por bsh_datos.py. Iconos de BSH en A8 (solo tinta: se pintan del color que se pida). */',
            '#pragma once', '#include "lvgl.h"', '']
     for nombre, archivo, w, h in ICONOS:
-        m = mascara(os.path.join(SVGS, archivo), w, h)
+        ruta = archivo if os.path.isabs(archivo) else os.path.join(SVGS, archivo)
+        m = mascara(ruta, w, h)
         datos = m.tobytes()
         filas = []
         for i in range(0, len(datos), 32):
@@ -314,6 +339,7 @@ if __name__ == "__main__":
     import sys
     dest = sys.argv[1] if len(sys.argv) > 1 else "."
     for nombre, archivo, w, h in ICONOS:
-        m = mascara(os.path.join(SVGS, archivo), w, h)
+        ruta = archivo if os.path.isabs(archivo) else os.path.join(SVGS, archivo)
+        m = mascara(ruta, w, h)
         Image.eval(m, lambda v: 255 - v).save(os.path.join(dest, nombre + ".png"))
     print("PNG en", dest)

@@ -96,6 +96,68 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
 5. Actualizador real desde GitHub: con `VERSION`=0.1.2, `bsh-actualizar.sh` descarga
    `BSH-LVGL-0.1.3.zip`, lo instala y deja `VERSION`=0.1.3 y los md5 del ZIP (rc 0).
 
+### 0.1.4: «Acerca de» renovado
+
+- Letra más grande en toda la pantalla: título 57 px; versión 35; textos 33; datos técnicos 29
+  (la revisión final bajó 1 punto a todo: 58/36/34/30 → 57/35/33/29; antes de la 0.1.4 eran
+  40 / 28 / 26). Se crean con `fuente_sans(px, negrita)` (nuevo en `bsh_boceto.c`) una sola vez y
+  se reutilizan.
+- Logo de BSH centrado y grande arriba (`ic_logo_med`, **252 px**: la revisión final lo bajó un
+  10 % de los 280 px de la primera versión).
+- **Todo el bloque centrado horizontal y verticalmente:** en «Acerca de», `conf_lista` ocupa el
+  100 % del alto del área bajo la barra y el flex queda en `LV_FLEX_ALIGN_CENTER` en los dos ejes
+  (antes solo horizontal; el contenido iba pegado arriba). Sigue cabiendo en una página.
+- El enlace de GitHub lleva delante su logotipo (`ic_github`, del `github.svg` de BSH).
+- Créditos al Zig Team con su logotipo oficial (`ic_zig`, de `ziglang/logo`: `zig-mark-neg-black.svg`,
+  CC BY-SA 4.0; la nota de licencia está en `iconos/ZIG-LOGO-LICENSE.txt`) y la línea
+  «ziglang.org · logotipo CC BY-SA 4.0».
+- `bsh_datos.py`: nuevo soporte de `polygon` (lo usa el logo de Zig) y de los indicadores de arco
+  pegados al número siguiente en los paths («… 0 0016 8», como en `github.svg`). También acepta
+  rutas absolutas de SVG (iconos propios en `nativo/lvgl_kindle/iconos`).
+- Comprobado en el PW3 (capturas `pruebas/capturas_2026-12-20/06_acerca_014.png` y la final
+  `08_acerca_014_ajustada.png`) y con una
+  compilación de prueba para Windows (`_tmp/host`: LVGL para x86_64 con el mismo código de la
+  pantalla, simula Ajustes avanzados → Acerca de y vuelca el búfer L8 a PNG). Al salir con
+  «Salir» la interfaz queda en S (lanzador 0.1.3 + red de seguridad de la app).
+- **Botón de encendido (mismo 0.1.4):** la app dependía solo del evento `goingToScreenSaver` de
+  powerd y powerd ignora el botón en varias circunstancias. El syslog lo mostró: a las 19:38–19:39
+  `pbisplash::Splash screen is on.  Ignoring power button` y a las 19:57:49
+  `pbidb::Power button pressed too quickly(<2000ms)`; solo atiende si está ACTIVE, sin drive
+  mode, sin preventScreenSaver, sin splash y fuera del debounce. Ahora `leer_botones()` lee
+  `KEY_POWER` (116) directo de event0: pulsación → `entrar_suspension()` (pantalla «Kindle en
+  suspensión»); dormida, la pulsación → `salir_suspension()` (reabre entradas, vuelve al lector).
+  Esas dos funciones son también las que usan los eventos LIPC (sin doble efecto). Probado en
+  el PW3 con `pulsar 116 /dev/input/event0`: log «reposo: pantalla de suspension» + captura
+  `10_reposo_por_boton.png`; segundo `pulsar 116` → «reposo: despierto» → Oseas 1
+  (`11_despierto_por_boton.png`).
+- **Suspensión completa (0.1.4).** El usuario veía la pantalla de suspensión de la app pero la luz
+  seguía encendida. Causa: el lanzador hacía `killall -STOP cvm` en 5.x; con cvm parado powerd
+  espera 10 s a `com.lab126.kaf frameworkStarted`, se queda en `pbisplash::Splash screen is on`
+  e ignora el botón y también `powerButton`. KOReader (`koreader.sh`, STOP_FRAMEWORK=no) no para
+  cvm en 5.x: solo awesome/pillow. Ahora `lvglprueba.sh` tampoco lo pausa para bshlvgl.
+  Con cvm vivo: botón → powerd `goingToScreenSaver 2` → la app pinta su pantalla → powerd
+  SCREEN SAVER → (60 s) READY TO SUSPEND → (59 s) SUSPENDED (se apaga la luz y suspende
+  CPU/Wi-Fi). Verificado: `lipc-set-prop -i com.lab126.powerd powerButton 1` (lo mismo que hace
+  KOReader en `UIManager:suspend` → `KindlePowerD:toggleSuspend`) → «powerd: goingToScreenSaver 2»
+  + «reposo: pantalla de suspension» → estado `screenSaver` → READY → SSH deja de responder al
+  suspenderse. Ojo: llamar `powerButton=1` DESPUÉS del goingTo (en screenSaver) despierta; se
+  probó y se quitó: KOReader solo lo usa en el arranque del reposo, no tras el evento.
+- Verificación completa en el PW3 (21 dic): tras el `powerButton` → screenSaver → SUSPENDED (SSH cae), el despertar con el botón (físico) entra por `reposo: despierto` + `powerd: outOfScreenSaver 1`; estado `active`, luz 10. Con cvm vivo la pantalla quedó intacta (dos capturas separadas 30 s idénticas) y el táctil responde (panel abre y cierra). Captura `pruebas/capturas_2026-12-21/03_lector_tras_despertar.png`. Nota histórica: con el demo de LVGL (11 dic) cvm sí repintó portadas; con BSH-LVGL no se ha visto en esta prueba (30 s).
+- **Descarga de devocionales en el nativo (0.1.4).** El módulo Devocional de BSH-LVGL solo leía
+  días guardados por BSH táctil: no descargaba nada y «Volver a descargar este día» solo releía.
+  Dato: último día guardado 2026-12-19 (feed del 19, 22:49); la red y el parser de BSH táctil
+  funcionan (probado con su LuaJIT en el Kindle: feed → entrada 2026-12-21 «Entrégale tu corazón
+  a Dios» → API ODB → `Dev.dia` OK). Nuevo `bsh-devdescargar.lua` (luajit + bsh_devocional /
+  bsh_odb / dkjson / dump de KOReader): feed → entrada de hoy → API ODB → guarda la clave con
+  `dump`, actualiza feed.xml y poda a max_dias; imprime «OK clave título fuente» o «ERR …».
+  `bsh_modulos.c`: `dev_descargar()` lo llama por popen; `dev_abrir_fuente()` descarga si el día
+  de hoy no está guardado (enciende el Wi-Fi con lipc y espera CONNECTED hasta ~15 s);
+  «Volver a descargar este día» ahora descarga de verdad. Probado en el PW3: «devocional:
+  2026-12-21 descargado (Entrégale tu corazón a Dios)», archivo 2026-12-21.lua (2666 bytes) y
+  pantalla con el día 21 (`pruebas/capturas_2026-12-21/02_devocional_hoy.png`). `armar.py` copia
+  el .lua a salida/lvglprueba y lo añade al ZIP.
+- `BSH_VERSION` = **0.1.4**. Esta versión aún no está subida a GitHub (ni release).
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de
