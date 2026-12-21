@@ -18,5 +18,9 @@ const char *kp_variante(void);
 void kp_limpiar(void);
 /* Espera a que termine el último refresco de tinta enviado. */
 void kp_esperar(void);
+/* 1 si el framebuffer ya no es lo que pintó la app (otro, p. ej. cvm, repintó) */
+int kp_fb_ajeno(void);
+/* vuelve a copiar al framebuffer lo último que pintó LVGL y refresca la pantalla */
+void kp_fb_restaurar(void);
 
 #endif

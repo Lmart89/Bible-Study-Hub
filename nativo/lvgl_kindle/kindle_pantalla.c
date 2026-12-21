@@ -81,6 +81,7 @@ static int bpp = 8;          /* 8 (PW3/PW4/K4) o 4 (K3, dos píxeles por byte) *
 static uint32_t marcador = 1;
 static uint8_t *copia;       /* lo que había en pantalla al abrir, para devolverlo */
 static uint8_t *bufer_mem;   /* búfer de dibujo de LVGL (sin alinear) */
+static uint8_t *buf_lv;      /* el mismo búfer, alineado: lo último que pintó LVGL */
 static int primer_cuadro = 1;  /* también lo pone kp_limpiar(): el próximo cuadro va completo */
 /* Zonas cambiadas en el cuadro. Cada una se refresca por separado: si se
    juntaran en un solo rectángulo, una tecla abajo y el texto del campo arriba
@@ -265,6 +266,45 @@ static uint32_t reloj_ms(void) {
     return (uint32_t)(t.tv_sec * 1000 + t.tv_nsec / 1000000);
 }
 
+/* ¿Ha pintado alguien más en el framebuffer? Compara /dev/fb0 con el búfer de
+   LVGL, que es lo último que pintó la app. Con el framework del Kindle vivo,
+   cvm (la biblioteca) vuelve a dibujar sus portadas encima de vez en cuando.
+   Devuelve 1 si lo que hay en pantalla ya no es lo nuestro.
+   Se miran solo unas pocas palabras repartidas por la pantalla: el mmap del
+   framebuffer es memoria no cacheada y leerlo entero cada 700 ms costaba ~30 %
+   de CPU. Un repintado de cvm mueve casi toda la pantalla, así que con la
+   muestra sobra. */
+int kp_fb_ajeno(void) {
+    if (!fb || !buf_lv || bpp != 8) return 0;
+    uint32_t paso_lv = lv_draw_buf_width_to_stride(AN, LV_COLOR_FORMAT_L8);
+    for (int y = 0; y < AL; y += 37) {
+        for (int x = 0; x + 4 <= AN; x += 53) {
+            uint32_t a, b;
+            memcpy(&a, fb + (size_t)y * PASO + x, 4);
+            memcpy(&b, buf_lv + (size_t)y * paso_lv + x, 4);
+            if (invertido) b = ~b;
+            if (a != b) return 1;
+        }
+    }
+    return 0;
+}
+
+/* Devuelve la pantalla a lo último que pintó la app: copia el búfer de LVGL al
+   framebuffer y pide un refresco de toda la pantalla. No toca los objetos de
+   LVGL (invalidar desde fuera de lv_timer_handler dejaba su temporizador de
+   refresco girando sin parar). */
+void kp_fb_restaurar(void) {
+    if (!fb || !buf_lv || bpp != 8) return;
+    uint32_t paso_lv = lv_draw_buf_width_to_stride(AN, LV_COLOR_FORMAT_L8);
+    for (int y = 0; y < AL; y++) {
+        uint8_t *a = fb + (size_t)y * PASO;
+        const uint8_t *b = buf_lv + (size_t)y * paso_lv;
+        if (invertido) for (int x = 0; x < AN; x++) a[x] = (uint8_t)(255 - b[x]);
+        else memcpy(a, b, (size_t)AN);
+    }
+    refrescar(0, 0, AN, AL, 0);
+}
+
 lv_display_t *kp_crear(void) {
     struct fb_var_screeninfo v;
     struct fb_fix_screeninfo f;
@@ -300,6 +340,7 @@ lv_display_t *kp_crear(void) {
     bufer_mem = malloc(tam + LV_DRAW_BUF_ALIGN);
     if (!bufer_mem) { fprintf(stderr, "sin memoria para el búfer\n"); return NULL; }
     void *buf = lv_draw_buf_align(bufer_mem, LV_COLOR_FORMAT_L8);
+    buf_lv = buf;
     lv_display_set_buffers(disp, buf, NULL, tam, LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(disp, al_volcar);
     /* ~300 ppp en PW3/PW4, 167 en K3/K4 */
@@ -313,7 +354,7 @@ void kp_cerrar(void) {
         refrescar(0, 0, AN, AL, 1);
     }
     free(copia); copia = NULL;
-    free(bufer_mem); bufer_mem = NULL;
+    free(bufer_mem); bufer_mem = NULL; buf_lv = NULL;
     if (fb_mapa && fb_mapa != MAP_FAILED) munmap(fb_mapa, fb_tam);
     fb_mapa = NULL;
     fb = NULL;
@@ -323,7 +364,7 @@ void kp_cerrar(void) {
 
 void kp_cerrar_sin_restaurar(void) {
     free(copia); copia = NULL;
-    free(bufer_mem); bufer_mem = NULL;
+    free(bufer_mem); bufer_mem = NULL; buf_lv = NULL;
     if (fb_mapa && fb_mapa != MAP_FAILED) munmap(fb_mapa, fb_tam);
     fb_mapa = NULL;
     fb = NULL;

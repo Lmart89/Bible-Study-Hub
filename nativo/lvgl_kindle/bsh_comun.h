@@ -13,7 +13,7 @@ extern int ancho, alto;
 #define ALTO_BARRA U(110)
 /* versión de BSH-LVGL: la muestra «Acerca de» y la compara con GitHub; armar.py la copia a
    salida/lvglprueba/VERSION para bsh-actualizar.sh */
-#define BSH_VERSION "0.1.8"
+#define BSH_VERSION "0.1.9"
 
 extern const char *LIBROS[66];
 extern const lv_font_t *f_ui, *f_ui_b, *f_ref, *f_peq, *f_tit;

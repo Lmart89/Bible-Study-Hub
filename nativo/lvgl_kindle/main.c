@@ -699,6 +699,20 @@ int main(void) {
         /* dormida: nada se repinta ni se cierra; solo se espera a powerd (sin despertar) */
         uint32_t espera = dormido ? 0 : lv_timer_handler();
         if (espera > 200) espera = 200;
+#ifdef BSHLVGL
+        /* Con el framework del Kindle vivo, cvm (la biblioteca) puede repintar
+           portadas encima de la app. Si el framebuffer ya no es lo que pintó
+           LVGL, se invalida todo (incluidas las capas de diálogos y reposo) y
+           se repinta en el siguiente lv_timer_handler(). */
+        static uint32_t fb_rev;
+        if (!dormido && lv_tick_elaps(fb_rev) >= 700) {
+            fb_rev = lv_tick_get();
+            if (kp_fb_ajeno()) {
+                fprintf(stderr, "fb: otro repintó (cvm); repinto la app\n");
+                kp_fb_restaurar();   /* copia el búfer de LVGL al fb, sin invalidar (no girar timers) */
+            }
+        }
+#endif
         int n_poll = n_ent + (fd_powerd >= 0);
         if (poll(ent, n_poll, dormido ? -1 : (int)espera) > 0) {
             if (fd_powerd >= 0 && (ent[n_ent].revents & (POLLIN | POLLHUP))) leer_powerd();

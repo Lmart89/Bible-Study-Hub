@@ -1,5 +1,16 @@
 # Cambios
 
+## BSH-LVGL 0.1.9 (alfa) — 2026-12-21
+
+- **Ya no se reinicia el framework del Kindle.** Se vuelve al lanzador que deja `cvm` vivo (sin
+  `stop/start lab126_gui` ni `bsh-kaf.lua`): los reinicios provocaban dumps de KPPMainAppV2 y
+  BootActionsApplication (se borraron, ~114 MB).
+- **Protección contra el repintado de cvm dentro de la app:** cada 700 ms se compara una muestra
+  dispersa de `/dev/fb0` con el búfer de LVGL; si otro (cvm) pintó encima, se copia el búfer al
+  framebuffer y se refresca la pantalla (`kp_fb_ajeno` / `kp_fb_restaurar`). Leer todo el mmap
+  (no cacheado) costaba ~30 % de CPU; con la muestra queda ~1 %.
+- Paquete: `BSH-LVGL-0.1.9.zip` de la release `bsh-lvgl-v0.1.9` (prerelease).
+
 ## BSH-LVGL 0.1.8 (alfa) — 2026-12-21
 
 - **«Ajustes de lectura...» del menú ⋮ del devocional:** antes llevaba a los Ajustes avanzados del

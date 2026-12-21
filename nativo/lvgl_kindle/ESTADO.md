@@ -266,6 +266,32 @@ Pruebas en el PW3 (0.1.3; `bshlvgl` md5 `008aff4…`, `lvglprueba.sh` md5 `29899
   Capturas: `pruebas/capturas_2026-12-21/17_menu_devocional_018.png`,
   `18_ajustes_lectura_otros_modulos_018.png`, `19_tras_listo_018.png`.
 
+### 0.1.9: sin parar el framework (cvm vivo) y protector contra sus repintados
+
+- **El usuario rechazó el reinicio del framework.** Cada `stop lab126_gui` dejaba dumps enormes:
+  KPPMainAppV2 crash tgz+txt (~3 MB cada uno) a las 09:36, 10:21, 10:27, 10:38 y 10:51, y
+  BootActionsApplication `.core` (47 MB ×2) + crash tgz/txt a las 10:12 y 10:14, en `/mnt/us` y
+  `/mnt/us/documents` (~114 MB). Se borraron todos.
+- **El lanzador vuelve al de la 0.1.6:** cvm se queda corriendo. Ya no se hace `stop lab126_gui`
+  ni se arranca `bsh-kaf.lua` (el archivo queda en el paquete pero no se usa) y al salir no se
+  hace `start lab126_gui`: solo killall -CONT (no-op), pillow enable y appmgrd home. Matar y
+  relanzar la app deja el mismo PID de cvm (25544) -> sin reinicio del framework.
+- **Protección contra el repintado de cvm dentro de la app** (bucle principal de `main.c`):
+  cada 700 ms `kp_fb_ajeno()` (kindle_pantalla.c) compara una muestra dispersa de palabras
+  (filas cada 37 px, columnas cada 53 px) del mmap de /dev/fb0 con el búfer de LVGL (`buf_lv`,
+  lo último que pintó la app). Si difiere -> `fprintf("fb: otro repintó (cvm); repinto la app")`
+  -> `kp_fb_restaurar()`: copia el búfer de LVGL al framebuffer y pide refresco de pantalla
+  completa (AUTO). No se toca la invalidación de LVGL.
+  - Comparar TODO el fb (1,55 MB) cada 700 ms costaba ~30 % de CPU: el mmap del framebuffer no
+    es cacheado. Con la muestra dispersa queda en ~1 %. (Se vio por utime de /proc: 4090→4244
+    en 5 s; después 56→61 en 5 s.)
+  - Invalidar desde fuera de `lv_timer_handler` (screen+top+sys, o screen+top+kp_limpiar) dejaba
+    el temporizador de refresco de LVGL girando al ~30 %: se descartó por la copia directa.
+  - Probado en el PW3 con `dd if=/dev/zero of=/dev/fb0 bs=1088 count=200` (simula a cvm): el log
+    muestra la línea, la pantalla vuelve al lector (capturas 20 y 21) y el CPU sigue en ~1 %.
+- Capturas: `pruebas/capturas_2026-12-21/20_019_lector_cvm_vivo.png`,
+  `21_019_tras_repintado_restaurado.png`.
+
 ### Cómo se verificó
 
 - `python armar.py` → OK con Zig 0.17.1; `bshlvgl` 2.855.264 bytes (2.788 KB), ZIP 0.1.2 de
