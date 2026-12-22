@@ -1,12 +1,83 @@
 # BSH-LVGL: estado del port nativo de Bible Study Hub
 
-Revisión hecha el **2026-12-20** sobre `nativo/lvgl_kindle` (código C + LVGL 9.6, sin KOReader)
+Revisión hecha el **2026-12-21** sobre `nativo/lvgl_kindle` (código C + LVGL 9.6, sin KOReader)
 y comprobada en el **Kindle PW3** de pruebas (5.16.2.1.1, EPDC PW2, 1072×1448, SSH en el 2222).
 
 BSH-Touch es la app Lua que corre dentro de KOReader (`bible_study_hub`); BSH-LVGL es su port
 nativo: el mismo lector y los mismos módulos, pero con pantalla, tinta, táctil y texto propios.
 Los dos leen **los mismos datos** del Kindle (`/mnt/us/bsh-touch/...`), así que se puede pasar de
 uno a otro sin convertir nada.
+
+### 1.0: BSH Inicio pasa a ser la portada de BSH-LVGL (21 dic 2026)
+
+- **Una sola app:** `bshlvgl` se arma ahora con `-DBSH_CASA` e incluye `inicio.c`; abre en
+  **Inicio** y desde ahí se llega al lector (pestaña **Biblia** o tarjeta «Continuar leyendo»),
+  a **Estudiar**, a los módulos y a **Ajustes**. La entrada de biblioteca **BSH-LVGL** ya no
+  cae directa en el lector: entra por la portada nueva.
+- **Se retira el prototipo separado:** ya no se arma `bshhome` ni se genera `BSH Inicio.sh`.
+  `lvglprueba.sh` solo admite `bshlvgl` para BSH. `bsh-actualizar.sh` borra `bshhome` y
+  `BSH Inicio.sh` de instalaciones anteriores al copiar 1.0 (los respalda si están).
+- `MINUTOS_INACTIVO=1440` para `bshlvgl` (la portada queda abierta; el reposo automático de
+  verdad sigue pendiente). `BSH_VERSION` = **1.0**; el paquete es `BSH-LVGL-1.0.zip`.
+- La verificación de la portada en 0.2.0 (navegación, módulos, toques, salida limpia) sigue
+  siendo válida: es el mismo código de `inicio.c`, solo cambia el binario que la arranca.
+- **Compilado y probado (21 dic, 19:58–20:05):** `python armar.py` → `bshlvgl` 2.986.376 bytes
+  (2.916 KB) y ZIP de 1.0 de 3.611.321 bytes (3.526 KB); el arnés de escritorio pasa y
+  `BSH_PRUEBA=1 ./bshlvgl` en el PW3 termina con rc 0 (se añadió `lv_tick_set_cb` al camino
+  de prueba sin pantalla: la pantalla de carga se quedaba esperando el tick). Desplegado en el
+  PW3 (md5 `bshlvgl` `f3c2f318…`,
+  `lvglprueba.sh` `2615a8e3…`, `bsh-actualizar.sh` `cb49911f…`, `VERSION` `2542b796…`);
+  `bshhome` y `BSH Inicio.sh` borrados del Kindle. Lanzado con `lvglprueba.sh bshlvgl`:
+  abre en Inicio; Estudiar y Biblia responden; salir devuelve `salida: 0` y la biblioteca de
+  Amazon. Capturas nuevas: `pruebas/capturas_2026-12-21/28_inicio_1_0.png` …
+  `30_lector_1_0.png`.
+
+### 0.2.0: portada «BSH Inicio» (probada en el PW3 el 21 dic)
+
+- **Nuevo binario `bshhome`** (el mismo BSH-LVGL con `-DBSH_CASA`): capa de inicio en
+  `inicio.c`/`inicio.h` sobre `lv_layer_top()`, con dos páginas, **Inicio** y **Estudiar**, y
+  barra inferior de cuatro pestañas (Inicio, Biblia, Estudiar, Ajustes). `bshlvgl` no cambia:
+  sigue abriendo directo en el lector. Entrada de biblioteca nueva:
+  `salida/documents/BSH Inicio.sh`; `lvglprueba.sh` acepta `bshhome`.
+- **Inicio**: saludo/fecha, barra de búsqueda, tarjeta oscura «Continuar leyendo» (pasaje y
+  página reales; toca y abre el lector), cuatro acciones redondas (Buscar, Devocional, Notas,
+  Favoritos) y cuatro tarjetas (Comentario, Diccionario, Ajustes de lectura, Ajustes del
+  sistema). **Estudiar**: buscador y seis herramientas. **Biblia** oculta la portada y muestra
+  el lector; la barra del lector lleva un botón de inicio que guarda y vuelve a Inicio.
+  **Ajustes** abre los ajustes avanzados existentes encima.
+- **Diseño:** iconos de línea propios en `iconos/ui/*.svg` (12 iconos, generados por
+  `bsh_datos.py`), tipografía Inter para la interfaz y Noto Serif para el título de lectura,
+  márgenes de 48 px, tarjetas de 480×184/204, acciones de 104 px y pestañas de 268×136 en la
+  pantalla de 1072×1448. Sin animaciones continuas ni sombras. Nuevas funciones en
+  `bsh_boceto.c`: `fuente_inter`, `fuente_serif`, `lector_pagina_info`.
+- **Compilación:** `python armar.py` arma `bshlvgl` (2.902 KB) y `bshhome` (2.916 KB) y el ZIP
+  `BSH-LVGL-0.2.0.zip` (4.806 KB); el arnés de escritorio
+  (`_tmp/host/homehost.c` + `build_inicio.py`) monta el código real a 1072×1448 L8, simula
+  Inicio → Estudiar → Inicio → Biblia → Inicio → Diccionario y deja las vistas en
+  `pruebas/vistas_host_0.2.0/`. `bshhome` y `bsh-actualizar.sh` también se tocaron para el
+  paquete nuevo. `BSH_VERSION` = 0.2.0.
+- **Probado en el PW3 (21 dic, 19:25–19:43):** binarios/scripts/VERSION 0.2.0 desplegados en
+  `/mnt/us/lvglprueba` y `BSH Inicio.sh` en `/mnt/us/documents` (md5 iguales al build local);
+  `lvglprueba.sh bshhome` desde SSH y toques reales con `/mnt/us/consola/tocar`. Funcionan:
+  Inicio → Estudiar → Inicio → Biblia (lector con botón de inicio) → Inicio, Diccionario →
+  atrás → Inicio, tarjeta «Continuar leyendo» → lector, Buscar → Cancelar → Inicio, Ajustes
+  del sistema → atrás → Inicio, Devocional → atrás → Inicio, pestaña Ajustes → Salir (salida 0,
+  `awesome`/`cvm`/`JunoStatusBarDriver` activos y biblioteca de Amazon restaurada). Capturas:
+  `pruebas/capturas_2026-12-21/22_inicio_020.png` … `27_ajustes_020.png`. La sesión limpia de
+  ~8 min no tuvo ningún `fb: otro repintó` (el guardia de cvm no saltó).
+- **Hallazgo y arreglo en la prueba real:** un `lv_obj` normal de LVGL 9.6 es clicable por
+  defecto; los recuadros decorativos (círculos y cuadros de icono) se comían el toque y las
+  tarjetas no lo recibían, aunque el arnés de PC (que manda `CLICKED` directo) pasara.
+  `inicio.c` crea ahora la decoración con `nodo()`, que quita `LV_OBJ_FLAG_CLICKABLE`.
+  `BSH_DEBUG_TOQUE=1 lvglprueba.sh bshhome` deja trazas de toque/nav y del hit-test.
+  Además, al principio había otra app (`Consola`) abierta: el `EVIOCGRAB` falló y el
+  framebuffer se pisaba (el guardia lo atribuía a «cvm»). Cerrada Consola, el grab y los
+  toques funcionaron; nunca lanzar dos apps LVGL a la vez.
+- **Pendiente:** reposo/despertar con Inicio, sesión larga de 20–30 min (CPU, batería,
+  ghosting), tarjetas no abiertas (Comentario, Notas, Favoritos, Ajustes de lectura y el
+  interior del Devocional), PW4/K4. No se instaló ningún arranque automático ni se cambió el
+  arranque por defecto; el Kindle quedó en la biblioteca de Amazon con los binarios 0.2.0.
+  Plan completo de cómo sustituir la UI de Amazon: `docs/LVGL_SHELL_ZEN.md`.
 
 ## Qué hay hecho
 

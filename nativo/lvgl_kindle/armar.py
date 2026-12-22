@@ -11,6 +11,7 @@ LVGL se espera en ../terceros/lvgl-9.6.0 (descargado de GitHub, no va al repo).
 Uso: python armar.py          (PW3, PW4, K4 → salida/)
      python armar.py --k3     (Kindle 3, ARMv6 → salida-k3/, sin probar)
 """
+import base64
 import os
 import re
 import shutil
@@ -24,8 +25,8 @@ RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 LVGL = os.path.join(AQUI, "..", "terceros", "lvgl-9.6.0")
 ZIG = r"C:\Users\LyB\tools\zig-x86_64-windows-0.17.1\zig.exe"
 TTF = os.path.join(RAIZ, "koreader_2510", "fonts", "noto", "NotoSans-Regular.ttf")
-# Inter, la letra de KAP (para el boceto de KAP nativo)
-INTER = os.path.join(RAIZ, "pw4", "kap", "app", "fonts")
+# Inter, la letra de la interfaz de BSH Inicio (copia propia con su licencia OFL)
+INTER = os.path.join(AQUI, "fuentes")
 SIMBOLOS = os.path.join(RAIZ, "bible_study_hub", "biblestudyhub", "fonts", "nerdfonts")
 SQLITE = os.path.join(AQUI, "..", "terceros", "sqlite-amalgamation-3550000")
 K3 = "--k3" in sys.argv
@@ -232,10 +233,13 @@ def compilar():
         subprocess.run([ZIG, "cc", *OBJETIVO, "-O2", "-Wno-everything", "-DSQLITE_THREADSAFE=0",
                         "-DSQLITE_ENABLE_FTS5", "-DSQLITE_OMIT_LOAD_EXTENSION", "-DSQLITE_DEFAULT_MEMSTATUS=0",
                         "-DSQLITE_DQS=0", "-c", sqlite_c, "-o", sqlite_o], check=True)
-    enlazar("bshlvgl", propios + [os.path.join(AQUI, "bsh_boceto.c"), os.path.join(AQUI, "bsh_texto.c"),
-                                  os.path.join(AQUI, "bsh_modulos.c"), os.path.join(AQUI, "teclado_kindle.c"),
-                                  os.path.join(OBJ, "bsh_iconos.c"), "-I", OBJ, "-I", SQLITE], [sqlite_o],
-            defs=["-DBSHLVGL", "-DMINUTOS_INACTIVO=15"])
+    fuentes_bsh = [os.path.join(AQUI, "bsh_boceto.c"), os.path.join(AQUI, "bsh_texto.c"),
+                   os.path.join(AQUI, "bsh_modulos.c"), os.path.join(AQUI, "teclado_kindle.c"),
+                   os.path.join(OBJ, "bsh_iconos.c"), "-I", OBJ, "-I", SQLITE]
+    # BSH-LVGL 1.0: el lector, los módulos y la portada tipo tableta en el mismo binario.
+    # `BSH_CASA` activa la capa Inicio (inicio.c) como pantalla de entrada.
+    enlazar("bshlvgl", propios + fuentes_bsh + [os.path.join(AQUI, "inicio.c")], [sqlite_o],
+            defs=["-DBSHLVGL", "-DBSH_CASA", "-DMINUTOS_INACTIVO=1440"])
     for letra in ("NotoSerif-Regular.ttf", "NotoSerif-Bold.ttf", "NotoSerif-Italic.ttf",
                   "NotoSerif-BoldItalic.ttf", "NotoSans-Bold.ttf"):
         shutil.copy(os.path.join(os.path.dirname(TTF), letra), os.path.join(destino, letra))
@@ -308,12 +312,10 @@ def lanzador():
         s.write("#!/bin/sh\n# Name: KAP boceto\n# Author: KAP nativo con LVGL (boceto)\n"
                 "# DontUseFBInk\n\n/mnt/us/lvglprueba/lvglprueba.sh kapboceto\n")
     # BSH-LVGL: el mismo icono y nombre que BSH-Touch, con «LVGL» de subtexto (Author).
-    # El icono se toma del lanzador ya existente de BSH-Touch (la línea «# Icon:»).
-    bsh_touch = os.path.join(RAIZ, "bible_study_hub", "instalacion", "documents", "BibleStudyHub.sh")
-    with open(bsh_touch, encoding="utf-8") as e:
-        icono = next((l for l in e.read().split("\n") if l.startswith("# Icon:")), None)
-    if not icono:
-        sys.exit("No encuentro el icono de Bible Study Hub en " + bsh_touch)
+    # El icono sale del PNG versionado en el repo, no de un archivo de instalación externo.
+    icono_png = os.path.join(AQUI, "iconos", "lanzador.png")
+    with open(icono_png, "rb") as e:
+        icono = "# Icon: data:image/png;base64," + base64.b64encode(e.read()).decode("ascii")
     with open(os.path.join(docs, "BSH-LVGL.sh"), "w", newline="\n", encoding="ascii") as s:
         s.write("#!/bin/sh\n# Name: Bible Study Hub\n# Author: LVGL\n" + icono + "\n# DontUseFBInk\n\n"
                 "/mnt/us/lvglprueba/lvglprueba.sh bshlvgl\n")

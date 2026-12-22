@@ -45,7 +45,8 @@ LVGL Pro es un editor de escritorio, con una herramienta de línea de órdenes (
 ## BSH nativo (boceto)
 
 `bshlvgl` (en `salida/lvglprueba/`, se abre con «BSH-LVGL» en la biblioteca o `lvglprueba.sh bshlvgl`)
-es el boceto de Bible Study Hub en LVGL: lee la RV1960 desde `rv1960.ebb` (SQLite; ver `bsh_datos.py`
+es Bible Study Hub en LVGL: en la versión 1.0 abre en la portada tipo tableta **BSH Inicio** y,
+desde ella, el lector y los módulos. Lee la RV1960 desde `rv1960.ebb` (SQLite; ver `bsh_datos.py`
 y `bsh_iconos.c`), con el motor de texto `bsh_texto.c`. Tiene el lector, el selector de pasaje, la
 ficha de Ajustes de lectura, el comentario, el diccionario, las notas, el devocional de hoy, los
 favoritos y los ajustes avanzados (`bsh_modulos.c`), y la búsqueda en la Biblia (FTS5, todas las
@@ -63,6 +64,34 @@ palabras) con el teclado en pantalla (`teclado_kindle.c`).
   diccionarios y sale con 0; sirve para comprobar un binario recién compilado.
 - **Estado y pendientes:** ver `ESTADO.md` (qué se ha verificado en el PW3, lo que falta para
   igualar a BSH-Touch y las herramientas `pruebas/captura.py` y `pruebas/kssh.py`).
+
+## Portada tipo tableta (BSH-LVGL 1.0)
+
+`bshlvgl` abre ahora en **BSH Inicio**, la portada nueva inspirada en los lanzadores tipo tableta
+(tarjetas, acciones redondas, tipografía Inter y barra inferior con cuatro pestañas: Inicio,
+Biblia, Estudiar, Ajustes). La portada, el lector y los módulos viven en el mismo binario; ya no
+hay `bshhome` ni una entrada de biblioteca «BSH Inicio» aparte: **BSH-LVGL** es la portada.
+
+- **Inicio:** saludo y fecha, barra de búsqueda, tarjeta oscura «Continuar leyendo» con el
+  pasaje y la página reales, accesos rápidos (Buscar, Devocional, Notas, Favoritos) y tarjetas
+  para Comentario, Diccionario, Ajustes de lectura y Ajustes del sistema.
+- **Estudiar:** buscador y seis herramientas (Búsqueda, Comentario, Diccionario, Devocional,
+  Notas, Favoritos).
+- **Biblia:** oculta la portada y deja el lector de siempre; la barra superior del lector gana
+  un botón de inicio. Los módulos se abren encima de la portada y su flecha de atrás vuelve a
+  ella. El botón «Continuar leyendo» lleva al lector con el último pasaje y página.
+- **Una sola app:** la versión 0.2.0 probó la portada en un binario provisional `bshhome`
+  (`BSH Inicio.sh`); en 1.0 se integró en `bshlvgl`. El actualizador retira los archivos
+  provisionales al instalar 1.0.
+- **Probado en el PW3 el 21 dic:** Inicio, Estudiar, Biblia, botón de inicio del lector,
+  Diccionario con vuelta a Inicio, «Continuar leyendo», Buscar, Ajustes del sistema,
+  Devocional y Salida limpia a la biblioteca. Capturas reales en
+  `pruebas/capturas_2026-12-21/22..27_*_020.png`; renders de escritorio en
+  `pruebas/vistas_host_0.2.0/`. Falta probar reposo/despertar, sesión larga, las demás
+  tarjetas y PW4/K4. Las cajas decorativas de `inicio.c` son pasivas (`nodo()`), porque un
+  `lv_obj` normal de LVGL se come el toque.
+- **Arquitectura y plan para reemplazar la UI de Amazon:** `docs/LVGL_SHELL_ZEN.md`
+  (incluye el arranque por upstart, el marcador de recuperación y lo que queda por hacer).
 
 ## Vitrina vertical
 

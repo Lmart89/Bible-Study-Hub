@@ -6,3 +6,9 @@ obj-k3/
 lv_conf.h
 # Temporales de las pruebas (capturas, copias de la base del Kindle…)
 _tmp/
+# Estado local de BSH y objetos sueltos de pruebas
+bsh_lvgl.pos
+bsh_lvgl.mod
+bsh_lvgl.pantalla
+bsh_lvgl.bus
+*.o

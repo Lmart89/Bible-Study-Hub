@@ -13,7 +13,7 @@ extern int ancho, alto;
 #define ALTO_BARRA U(110)
 /* versión de BSH-LVGL: la muestra «Acerca de» y la compara con GitHub; armar.py la copia a
    salida/lvglprueba/VERSION para bsh-actualizar.sh */
-#define BSH_VERSION "0.1.9"
+#define BSH_VERSION "1.0"
 
 extern const char *LIBROS[66];
 extern const lv_font_t *f_ui, *f_ui_b, *f_ref, *f_peq, *f_tit;
@@ -58,6 +58,9 @@ void estilo_texto_mod(BtEstilo *e);
 void colocar_vista(lv_obj_t *o, int alto_pie);
 /* una letra Noto Sans nueva (negrita o normal), en px de la pantalla de 1072; NULL si falla */
 const lv_font_t *fuente_sans(int px_1072, int negrita);
+/* letras de la interfaz: Noto Serif (titulares) e Inter (peso 0 normal, 1 seminegrita, 2 negrita) */
+const lv_font_t *fuente_serif(int px_1072, int negrita);
+const lv_font_t *fuente_inter(int px_1072, int peso);
 /* ficha de Ajustes de lectura en una sección: 0 = Biblia, 1 = Otros módulos (bsh_boceto.c) */
 void abrir_ajustes_lectura(int seccion);
 
@@ -68,6 +71,8 @@ char *texto_pasaje(void);
 /* versículos desde..hasta (desde 0 = el capítulo entero) para la vista previa; liberar *v y *buf */
 int versos_pasaje(int libro, int cap, int desde, int hasta, BtVerso **v, char **buf);
 void ir_a_verso(int libro, int cap, int verso);
+/* página actual (1..N) y total de páginas del capítulo abierto en el lector */
+void lector_pagina_info(int *pagina, int *paginas);
 
 /* Búsqueda en la Biblia (FTS5), en bsh_boceto.c. «q» es la consulta FTS5 (palabras entre
    comillas). Llena hasta «max» filas de la página (desde 0) y devuelve el total; -1 si falla

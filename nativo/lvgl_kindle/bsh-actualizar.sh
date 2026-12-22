@@ -98,7 +98,9 @@ if [ "$(tr -d ' \r\n' <"$TMP/lvglprueba/VERSION" 2>/dev/null)" != "$NUEVA" ]; th
 fi
 
 # 3. Respaldo de lo que se reemplaza
-(cd "$DIR" && tar -czf bsh-anterior.tgz bshlvgl lvglprueba.sh bsh-actualizar.sh VERSION 2>/dev/null) \
+RESPALDO="bshlvgl lvglprueba.sh bsh-actualizar.sh VERSION"
+[ -f "$DIR/bshhome" ] && RESPALDO="$RESPALDO bshhome"
+(cd "$DIR" && tar -czf bsh-anterior.tgz $RESPALDO 2>/dev/null) \
     && decir "  backup of the previous files: lvglprueba/bsh-anterior.tgz"
 
 # 4. Copiar (rm y luego cp: el binario en uso se puede borrar y reemplazar así)
@@ -119,6 +121,9 @@ if [ $FALLOS -gt 0 ]; then
     decir "  ${FALLOS} file(s) could not be copied (the previous ones are in lvglprueba/bsh-anterior.tgz)"
     fin 22
 fi
+
+# 1.0: la portada ya vive en bshlvgl; quitar el binario y la entrada del prototipo 0.2.0.
+rm -f "${DIR}/bshhome" "/mnt/us/documents/BSH Inicio.sh"
 
 echo "$NUEVA" >"${DIR}/VERSION"
 decir "BSH-LVGL updated to ${NUEVA}."

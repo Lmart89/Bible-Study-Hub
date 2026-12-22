@@ -27,6 +27,9 @@
 #include "bsh_iconos.h"
 #include "bsh_comun.h"
 #include "kindle_pantalla.h"
+#ifdef BSH_CASA
+#include "inicio.h"
+#endif
 
 int ancho, alto;
 static BtVista *lector;
@@ -157,7 +160,7 @@ static char *html_a_marcas(const char *h, char *o) {
 /* ------------------------------------------------------------------ */
 
 typedef struct { void *d; size_t n; } Ttf;
-static Ttf serif[4], serif_b, sans_r, sans_b, free_serif;
+static Ttf serif[4], serif_b, sans_r, sans_b, inter_r, inter_sb, inter_b, free_serif;
 /* las letras del texto de cada sección (cambian con el tamaño y el tipo de letra) */
 typedef struct { lv_font_t *f[4], *tit; int letra, fuente; } Juego;
 static Juego juegos[2];
@@ -182,6 +185,18 @@ static const lv_font_t *letra_ui(Ttf *t, int px_1072) {
    Crea un lv_font nuevo (tiny_ttf) o NULL si la letra no está cargada. */
 const lv_font_t *fuente_sans(int px_1072, int negrita) {
     return letra(negrita ? &sans_b : &sans_r, U(px_1072));
+}
+
+/* Noto Serif (lectura, títulos editoriales) e Inter (interfaz) con el mismo tamaño
+   en px de la pantalla de 1072. Inter solo se usa en la interfaz de inicio. */
+const lv_font_t *fuente_serif(int px_1072, int negrita) {
+    return letra(negrita ? &serif_b : &serif[0], U(px_1072));
+}
+
+const lv_font_t *fuente_inter(int px_1072, int peso) {
+    Ttf *t = peso == 2 ? &inter_b : peso == 1 ? &inter_sb : &inter_r;
+    if (!t->d) t = peso == 0 ? &sans_r : &sans_b;
+    return letra(t, U(px_1072));
 }
 
 /* ------------------------------------------------------------------ */
@@ -538,6 +553,11 @@ void pasaje_actual(int *libro, int *cap, int *verso) {
     *libro = aj.libro;
     *cap = aj.cap;
     *verso = bt_seleccionado(lector);
+}
+
+void lector_pagina_info(int *pagina, int *paginas) {
+    if (pagina) *pagina = lector ? bt_pagina(lector) + 1 : 1;
+    if (paginas) *paginas = lector ? bt_paginas(lector) : 1;
 }
 
 char *texto_pasaje(void) {
@@ -1496,6 +1516,14 @@ static void abrir_panel(lv_event_t *e) {
 
 static void al_ref(lv_event_t *e) { (void)e; abrir_selector(); }
 
+#ifdef BSH_CASA
+static void al_inicio(lv_event_t *e) {
+    (void)e;
+    guardar();
+    inicio_mostrar();
+}
+#endif
+
 /* símbolos de la letra de iconos de KOReader (nerdfonts), los mismos que usa BSH táctil */
 static int utf8(uint32_t c, char *b) {
     if (c < 0x80) { b[0] = (char)c; return 1; }
@@ -1587,6 +1615,9 @@ static void crear_barra(lv_obj_t *scr) {
     bat_lbl_lector = bat_lbl;
 
     int w_ref = ancho - U(8) - U(110) - ancho_estado - U(24) - U(40);
+#ifdef BSH_CASA
+    w_ref -= U(104);
+#endif
     lv_obj_t *ref = caja(barra);
     lv_obj_set_size(ref, w_ref, U(80));
     lv_obj_set_style_border_width(ref, U(3), 0);
@@ -1597,6 +1628,12 @@ static void crear_barra(lv_obj_t *scr) {
     lv_obj_align(ref, LV_ALIGN_LEFT_MID, U(8) + U(110) + U(10), -U(2));
     ref_lbl = texto(ref, f_ref, "");
     lv_obj_center(ref_lbl);
+
+#ifdef BSH_CASA
+    lv_obj_t *bi = boton_icono(barra, &ic_ui_home, al_inicio, NULL);
+    lv_obj_set_size(bi, U(96), U(92));
+    lv_obj_align(bi, LV_ALIGN_RIGHT_MID, -(ancho_estado + U(20) + U(8)), -U(2));
+#endif
 
     pintar_estado(NULL);
     lv_timer_create(pintar_estado, 20000, NULL);
@@ -1856,6 +1893,14 @@ void bshb_crear(void (*al_salir)(lv_event_t *)) {
     serif_b = serif[1];
     cargar_ttf(&sans_r, "NotoSans-Regular.ttf");
     cargar_ttf(&sans_b, "NotoSans-Bold.ttf");
+#ifdef BSH_CASA
+    cargar_ttf(&inter_r, "Inter-Regular.ttf");
+    cargar_ttf(&inter_sb, "Inter-SemiBold.ttf");
+    cargar_ttf(&inter_b, "Inter-Bold.ttf");
+    if (!inter_r.d) inter_r = sans_r;
+    if (!inter_sb.d) inter_sb = sans_b;
+    if (!inter_b.d) inter_b = sans_b;
+#endif
     cargar_ttf(&free_serif, "/mnt/us/koreader/fonts/freefont/FreeSerif.ttf");
     if (!sans_b.d) sans_b = sans_r;
     carga_mostrar();
@@ -1924,4 +1969,7 @@ void bshb_crear(void (*al_salir)(lv_event_t *)) {
     poner_pie();
     carga_paso(100, "Listo");
     carga_quitar();
+#ifdef BSH_CASA
+    if (!getenv("BSH_PRUEBA")) inicio_crear(1);
+#endif
 }

@@ -26,6 +26,8 @@ EBB = os.path.join(APP, "data", "biblias", "rv1960.ebb")
 SVGS = os.path.join(APP, "iconos")
 # Logotipo de Zig (ziglang/logo, CC BY-SA 4.0): no está en los iconos de BSH; va aparte.
 ZIGSVG = os.path.join(AQUI, "iconos", "zig-mark-neg-black.svg")
+# Iconos de línea de la interfaz «Inicio» (lienzo de 64, se pintan a 56 px en el PW3)
+UISVG = os.path.join(AQUI, "iconos", "ui")
 
 # nombre en C, archivo SVG, ancho, alto (px en 1072)
 ICONOS = [
@@ -47,6 +49,19 @@ ICONOS = [
     ("ic_github", "github.svg", 60, 60),
     ("ic_logo_med", "logo.svg", 252, 252),   # 10 % menos que los 280 de la 0.1.4
     ("ic_zig", ZIGSVG, 66, 60),
+    # Interfaz de inicio tipo tableta (Inicio / Estudiar / Biblia / Ajustes)
+    ("ic_ui_home", os.path.join(UISVG, "home.svg"), 56, 56),
+    ("ic_ui_book", os.path.join(UISVG, "book.svg"), 56, 56),
+    ("ic_ui_search", os.path.join(UISVG, "search.svg"), 56, 56),
+    ("ic_ui_apps", os.path.join(UISVG, "apps.svg"), 56, 56),
+    ("ic_ui_settings", os.path.join(UISVG, "settings.svg"), 56, 56),
+    ("ic_ui_sliders", os.path.join(UISVG, "sliders.svg"), 56, 56),
+    ("ic_ui_calendar", os.path.join(UISVG, "calendar.svg"), 56, 56),
+    ("ic_ui_notes", os.path.join(UISVG, "notes.svg"), 56, 56),
+    ("ic_ui_heart", os.path.join(UISVG, "heart.svg"), 56, 56),
+    ("ic_ui_comment", os.path.join(UISVG, "comment.svg"), 56, 56),
+    ("ic_ui_info", os.path.join(UISVG, "info.svg"), 56, 56),
+    ("ic_ui_arrow", os.path.join(UISVG, "arrow.svg"), 56, 56),
 ]
 
 

@@ -229,6 +229,14 @@ static void leer_tactil(lv_indev_t *indev, lv_indev_data_t *data) {
     data->point.x = escalar(u_x, &eje_x, kp_ancho());
     data->point.y = escalar(u_y, &eje_y, kp_alto());
     data->state = u_pulsado ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    if (getenv("BSH_DEBUG_TOQUE")) {
+        static int ult_x = -1, ult_y = -1, ult_p = -1;
+        if (data->point.x != ult_x || data->point.y != ult_y || u_pulsado != ult_p) {
+            fprintf(stderr, "toque LVGL: raw=%d,%d -> %d,%d pulsado=%d\n",
+                    u_x, u_y, (int)data->point.x, (int)data->point.y, u_pulsado);
+            ult_x = data->point.x; ult_y = data->point.y; ult_p = u_pulsado;
+        }
+    }
     if (antifantasma < 0) antifantasma = access("/mnt/us/antifantasma", F_OK) == 0;
     if (antifantasma) {
         static int antes = 0;
@@ -625,6 +633,11 @@ static void construir_demo(void) {
 
 #ifdef BSHLVGL
 /* BSH_PRUEBA=1: sin pantalla ni entradas (se puede correr por SSH con otra app delante) */
+static uint32_t reloj_prueba(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint32_t)(t.tv_sec * 1000 + t.tv_nsec / 1000000);
+}
 static void flush_nada(lv_display_t *d, const lv_area_t *a, uint8_t *px) {
     (void)a; (void)px;
     lv_display_flush_ready(d);
@@ -645,6 +658,7 @@ int main(void) {
     lv_init();
 #ifdef BSHLVGL
     if (getenv("BSH_PRUEBA")) {
+        lv_tick_set_cb(reloj_prueba);   /* sin kp_crear, la pantalla de carga espera por el tick */
         static uint8_t buf[1088 * 160];
         lv_display_t *d = lv_display_create(1072, 1448);
         lv_display_set_color_format(d, LV_COLOR_FORMAT_L8);
