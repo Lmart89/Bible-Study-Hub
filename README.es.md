@@ -5,7 +5,8 @@
 <h1 align="center">Bible Study Hub</h1>
 
 <p align="center">
-  Una app de estudio bíblico para lectores Kindle, construida sobre <a href="https://github.com/koreader/koreader">KOReader</a>.
+  Una app de estudio bíblico para lectores Kindle: las versiones touch, legacy y Kindle 3 corren sobre
+  <a href="https://github.com/koreader/koreader">KOReader</a>; el nuevo port nativo corre directamente en el dispositivo con LVGL.
 </p>
 
 <p align="center">
@@ -34,10 +35,28 @@ Todas comparten el mismo núcleo (`bsh_*.lua`); cada una tiene su capa propia, t
 **versión del Kindle 3** va aparte porque tiene lo que los demás Kindle no tienen: salida de audio (música y radio
 por internet) y teclado físico. La legacy usa la misma capa de teclas, sin música ni radio.
 
-También hay un **port nativo en pruebas (alfa)**, [`nativo/lvgl_kindle/`](nativo/lvgl_kindle/): la app escrita en C
-con LVGL 9.6 y SQLite, **sin KOReader**. Por ahora lee la RV1960 y los mismos módulos y datos de BSH-Touch; tiene
-lector, búsqueda, comentario, diccionario, notas, devocional, favoritos y ajustes. Se publica aparte como
-**BSH-LVGL** (ver [su estado](nativo/lvgl_kindle/ESTADO.md)).
+También hay un **port nativo, BSH-LVGL 1.0**, [`nativo/lvgl_kindle/`](nativo/lvgl_kindle/): la misma app escrita en C
+con LVGL 9.6, **sin KOReader**. Ver [Port nativo con LVGL](#port-nativo-con-lvgl) más abajo.
+
+## Port nativo con LVGL
+
+Estamos portando Bible Study Hub a una **app nativa para Kindle**, escrita en C, dibujada con **LVGL 9.6** y con
+SQLite para sus datos. No corre sobre KOReader: dibuja directamente en el framebuffer del Kindle y habla con el
+controlador de tinta electrónica, lee el táctil y las teclas desde los dispositivos de entrada del kernel, y gestiona
+el reposo/despertar, la batería, el Wi-Fi y la luz mediante las interfaces del Kindle. Al quitar la capa de
+Lua/KOReader, la interfaz se dibuja a la velocidad del propio aparato, buscando una experiencia limpia, fluida y tipo
+tableta en tinta electrónica.
+
+El port se llama **BSH-LVGL** y está en la **versión 1.0**. Incluye la nueva portada **BSH Inicio** (Inicio, Estudiar,
+Biblia y Ajustes) y el lector de la Biblia, la búsqueda, el comentario, los diccionarios, las notas, los devocionales,
+los favoritos y los ajustes en el mismo binario. Por ahora está probado en el **Kindle PW3**; el driver también
+contempla PW4 y K4. El código y las instrucciones de compilación están en [`nativo/lvgl_kindle/`](nativo/lvgl_kindle/),
+con su [LEEME](nativo/lvgl_kindle/LEEME.md), su [estado](nativo/lvgl_kindle/ESTADO.md) y la
+[arquitectura y plan para sustituir la interfaz de Amazon](docs/LVGL_SHELL_ZEN.md).
+
+El objetivo a largo plazo es que este shell LVGL sustituya al lanzador de Amazon en el arranque, con una vuelta segura
+a la interfaz de fábrica. El arranque automático está documentado pero todavía no instalado; por ahora BSH-LVGL se abre
+desde la biblioteca del Kindle.
 
 ## Cómo funciona (versiones touch y legacy)
 
@@ -180,7 +199,7 @@ bsh-k3/                        versión del Kindle 3 (música, radio, teclado)
   extensions/bsh_k3/           entrada de KUAL
 herramientas/                  conversor de módulos de theWord (Python 3)
 docs/                          instalación, módulos, arquitectura
-nativo/lvgl_kindle/            BSH-LVGL (alfa): port nativo en C + LVGL 9.6, sin KOReader (ver su LEEME.md)
+nativo/lvgl_kindle/            BSH-LVGL 1.0: port nativo en C + LVGL 9.6, sin KOReader (ver su LEEME.md)
 ```
 
 Cómo funciona el arranque y qué cambia en KOReader (en memoria en las versiones touch y legacy, en archivos en la
